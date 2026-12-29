@@ -1,0 +1,8 @@
+# Parakeet / ONNX backend — GPU variant: same as parakeet.txt but with the
+# CUDA-enabled ONNX Runtime instead of the CPU build. torch/torchaudio are
+# installed separately from the CUDA wheel index in the GPU Dockerfile before
+# this file is processed (see docker/Dockerfile.parakeet.gpu).
+-r shared.txt
+
+onnx-asr[hub]>=0.10.0
+onnxruntime-gpu>=1.18.1

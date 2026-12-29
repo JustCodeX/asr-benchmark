@@ -1,0 +1,15 @@
+# OpenAI-Whisper + Stable-Whisper backend (pipeline="whisper" and
+# pipeline="stable_whisper", e.g. whisper-tiny/base/small/medium and
+# stable-whisper-*). Both flavours run fine in the same env (validated
+# against the whisper-clean conda env), so they share one image.
+-r shared.txt
+
+openai-whisper>=20250625
+stable-ts>=2.19.1
+numba>=0.57.1
+
+# Required by pyannote/speaker-diarization-3.0 — its WeSpeaker speaker-embedding
+# step ('hbredin/wespeaker-voxceleb-resnet34-LM') is an ONNX model. Without this,
+# diarization fails ("'onnxruntime' must be installed to use ... embeddings").
+# Diarization runs in every backend, so this is needed here too (not just parakeet).
+onnxruntime>=1.18.1

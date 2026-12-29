@@ -1,0 +1,168 @@
+# Run exactly ONE backend at a time — pick a profile and start it:
+#
+#   docker compose --profile parakeet-cpu up          # fastest, recommended default
+#   docker compose --profile faster-whisper-gpu up    # best German accuracy, needs NVIDIA GPU
+#   docker compose --profile whisper-cpu up
+#
+# All services bind to host port 5092 — only run one at a time (or edit the
+# `ports:` mapping if you need several side by side).
+#
+# GPU profiles require the NVIDIA Container Toolkit (Linux + NVIDIA GPU only —
+# not available on macOS/Windows Docker Desktop or Apple Silicon).
+#
+# Copy .env.example to .env and fill in HF_TOKEN before starting any profile.
+
+x-healthcheck-cpu: &healthcheck-cpu
+  test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5092/health')" ]
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 60s
+
+x-healthcheck-gpu: &healthcheck-gpu
+  test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5092/health')" ]
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 120s
+
+x-gpu-deploy: &gpu-deploy
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [ gpu ]
+
+services:
+  parakeet-cpu:
+    profiles: [ "parakeet-cpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.parakeet.cpu
+    image: asr-pipeline:parakeet-cpu
+    container_name: asr-parakeet-cpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-cpu
+
+  parakeet-gpu:
+    profiles: [ "parakeet-gpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.parakeet.gpu
+    image: asr-pipeline:parakeet-gpu
+    container_name: asr-parakeet-gpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-gpu
+    <<: *gpu-deploy
+
+  faster-whisper-cpu:
+    profiles: [ "faster-whisper-cpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.faster-whisper.cpu
+    image: asr-pipeline:faster-whisper-cpu
+    container_name: asr-faster-whisper-cpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-cpu
+
+  faster-whisper-gpu:
+    profiles: [ "faster-whisper-gpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.faster-whisper.gpu
+    image: asr-pipeline:faster-whisper-gpu
+    container_name: asr-faster-whisper-gpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-gpu
+    <<: *gpu-deploy
+
+  whisper-cpu:
+    profiles: [ "whisper-cpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.whisper.cpu
+    image: asr-pipeline:whisper-cpu
+    container_name: asr-whisper-cpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-cpu
+
+  whisper-gpu:
+    profiles: [ "whisper-gpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.whisper.gpu
+    image: asr-pipeline:whisper-gpu
+    container_name: asr-whisper-gpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-gpu
+    <<: *gpu-deploy
+
+  # SenseVoice multi-task backend (approach 1 of the emotion layer): ASR + speech
+  # emotion in one model. The text/audio emotion post-steps (approaches 2 & 3)
+  # run natively via the 'emotion' conda env — see docs/anleitung.md.
+  sensevoice-cpu:
+    profiles: [ "sensevoice-cpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.sensevoice.cpu
+    image: asr-pipeline:sensevoice-cpu
+    container_name: asr-sensevoice-cpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-cpu
+
+  sensevoice-gpu:
+    profiles: [ "sensevoice-gpu" ]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.sensevoice.gpu
+    image: asr-pipeline:sensevoice-gpu
+    container_name: asr-sensevoice-gpu
+    env_file: [ .env ]
+    ports: [ "127.0.0.1:5092:5092" ]
+    restart: unless-stopped
+    volumes:
+      - asr-models:/app/models
+      - ./Transcriptions:/app/Transcriptions
+    healthcheck: *healthcheck-gpu
+    <<: *gpu-deploy
+
+volumes:
+  asr-models:
+    name: asr-models

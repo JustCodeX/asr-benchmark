@@ -1,0 +1,17 @@
+# Faster-Whisper / CTranslate2 backend (pipeline="faster_whisper",
+# e.g. faster-whisper-de/de-v2/turbo). CPU build below; the GPU Docker image
+# additionally needs a CUDA-enabled ctranslate2 runtime
+# (see docker/Dockerfile.faster-whisper.gpu).
+-r shared.txt
+
+faster-whisper>=1.0.3
+# Upper bound matches the GPU image base (nvidia/cuda:12.1.1-cudnn8):
+# ctranslate2 4.5+ requires cuDNN 9 and would fail at runtime in a cuDNN-8
+# image. Bump both together (base → cudnn9, pin → <4.6) if you upgrade.
+ctranslate2>=4.3.1,<4.5
+
+# Required by pyannote/speaker-diarization-3.0 — its WeSpeaker speaker-embedding
+# step ('hbredin/wespeaker-voxceleb-resnet34-LM') is an ONNX model. Without this,
+# diarization fails ("'onnxruntime' must be installed to use ... embeddings").
+# Diarization runs in every backend, so this is needed here too (not just parakeet).
+onnxruntime>=1.18.1

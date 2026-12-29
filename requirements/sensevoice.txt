@@ -1,0 +1,25 @@
+# SenseVoice-Small multi-task backend (approach 1): ASR + speech-emotion
+# recognition in one model, served via FunASR. Drives both:
+#   api/pipelines/sensevoice_pipeline.py  (full ASR+SER pipeline)
+#   api/sensevoice_worker.py              (per-clip ASR + emotion tag)
+#
+# Inherits the shared stack so pyannote diarization runs in the SAME env (the
+# SenseVoice pipeline diarizes with pyannote just like the others).
+-r shared.txt
+
+# FunASR pulls librosa -> numba -> llvmlite. The default resolve grabs a numba
+# whose llvmlite has no prebuilt wheel for this platform, forcing a from-source
+# build that needs cmake/LLVM and fails. Pin to a combo that ships osx-64 +
+# linux wheels (no compiler needed); librosa 0.10.2 is compatible with numba 0.59.
+numba==0.59.1
+llvmlite==0.42.0
+librosa==0.10.2.post1
+
+funasr>=1.1.0
+modelscope>=1.15.0
+
+# Required by pyannote/speaker-diarization-3.0 — its WeSpeaker speaker-embedding
+# step ('hbredin/wespeaker-voxceleb-resnet34-LM') is an ONNX model. Without this,
+# diarization fails ("'onnxruntime' must be installed to use ... embeddings").
+# shared.txt deliberately omits it; each backend adds it (cf. requirements/whisper.txt).
+onnxruntime>=1.18.1

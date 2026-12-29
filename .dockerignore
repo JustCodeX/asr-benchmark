@@ -1,0 +1,30 @@
+# Keep the build context small — only pipeline/, api/, cli/, tool/, requirements/
+# and config files are actually COPYed into the images (see docker/Dockerfile.*).
+.git
+.claude
+.DS_Store
+.env
+
+# Generated / runtime data — never needed inside an image
+__pycache__/
+*.pyc
+api/temp_uploads/
+models/
+api/models/
+Transcriptions/
+logs/
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.log
+
+# Not needed at runtime
+scripts/
+docs/
+tests/
+cli/audiofiles/
+cli/groundtruth/
+
+Benchmark_*.md

@@ -1,0 +1,7 @@
+# Parakeet / ONNX backend (pipeline="parakeet", e.g. parakeet-int8/fp16/fp32).
+# CPU build below; the GPU Docker image swaps onnxruntime -> onnxruntime-gpu
+# (see docker/Dockerfile.parakeet.gpu).
+-r shared.txt
+
+onnx-asr[hub]>=0.10.0
+onnxruntime>=1.18.1

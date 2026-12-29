@@ -1,0 +1,51 @@
+# ASR pipeline — OpenAI-Whisper / Stable-Whisper backend (CPU)
+#
+# Both flavours run from the same dependency set (validated against the
+# whisper-clean conda env), so they share one image.
+#
+# Build from the repo ROOT:
+#   docker build -f docker/Dockerfile.whisper.cpu -t asr-pipeline:whisper-cpu .
+#
+# Serves models: whisper-tiny/base/small/medium, stable-whisper-tiny/base/small/medium
+
+FROM python:3.10-slim
+
+LABEL description="ASR transcription + diarization pipeline — Whisper/Stable-Whisper backend (CPU)"
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+RUN useradd --create-home --shell /bin/bash asr
+WORKDIR /app
+
+COPY requirements/ requirements/
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements/whisper.txt
+
+COPY pipeline/ pipeline/
+COPY api/ api/
+COPY cli/ cli/
+COPY tool/ tool/
+
+RUN mkdir -p api/temp_uploads models Transcriptions logs && \
+    chown -R asr:asr /app
+
+USER asr
+
+ENV HF_HOME=/app/models
+ENV HF_HUB_CACHE=/app/models
+ENV HF_HUB_DISABLE_SYMLINKS_WARNING=true
+ENV PYTHONUNBUFFERED=1
+ENV ASR_HOST=0.0.0.0
+ENV ASR_BACKENDS=whisper,stable_whisper
+
+EXPOSE 5092
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5092/health')" || exit 1
+
+CMD ["python", "api/app.py"]

@@ -1,0 +1,60 @@
+# ASR pipeline — Faster-Whisper / CTranslate2 backend (GPU/CUDA)
+#
+# Requires the NVIDIA Container Toolkit on the host (Linux + NVIDIA GPU).
+# ctranslate2 wheels bundle CUDA support and pick it up at runtime — no
+# separate "-gpu" package needed, only a CUDA-enabled torch (for pyannote).
+#
+# Build from the repo ROOT:
+#   docker build -f docker/Dockerfile.faster-whisper.gpu -t asr-pipeline:faster-whisper-gpu .
+#
+# Serves models: faster-whisper-de / faster-whisper-de-v2 / faster-whisper-turbo
+
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+LABEL description="ASR transcription + diarization pipeline — Faster-Whisper backend (GPU/CUDA)"
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.10 \
+    python3.10-venv \
+    python3-pip \
+    ffmpeg \
+    && ln -sf /usr/bin/python3.10 /usr/bin/python \
+    && ln -sf /usr/bin/python3.10 /usr/bin/python3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+RUN useradd --create-home --shell /bin/bash asr
+WORKDIR /app
+
+COPY requirements/ requirements/
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir torch==2.2.2 torchaudio==2.2.2 --index-url https://download.pytorch.org/whl/cu121 && \
+    pip install --no-cache-dir -r requirements/faster-whisper.txt
+
+COPY pipeline/ pipeline/
+COPY api/ api/
+COPY cli/ cli/
+COPY tool/ tool/
+
+RUN mkdir -p api/temp_uploads models Transcriptions logs && \
+    chown -R asr:asr /app
+
+USER asr
+
+ENV HF_HOME=/app/models
+ENV HF_HUB_CACHE=/app/models
+ENV HF_HUB_DISABLE_SYMLINKS_WARNING=true
+ENV PYTHONUNBUFFERED=1
+ENV ASR_HOST=0.0.0.0
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+ENV ASR_BACKENDS=faster_whisper
+
+EXPOSE 5092
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5092/health')" || exit 1
+
+CMD ["python", "api/app.py"]

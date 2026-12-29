@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASR Platform</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --panel: #1a1d27;
+    --border: #2a2d3a;
+    --accent: #5b8def;
+    --accent-hover: #4a7de0;
+    --text: #e2e4ed;
+    --muted: #7a7f9a;
+    --success: #4caf7d;
+    --error: #e05555;
+    --radius: 10px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 600; }
+  header span { color: var(--muted); font-size: 0.9rem; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .card h2 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+
+  select, input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 0.9rem;
+    margin-bottom: 14px;
+    appearance: none;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .toggle-row span { font-size: 0.9rem; }
+  .toggle {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 22px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: "";
+    position: absolute;
+    width: 16px; height: 16px;
+    left: 3px; bottom: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    margin-bottom: 10px;
+  }
+  .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(91, 141, 239, 0.05);
+  }
+  .drop-zone svg { color: var(--muted); margin-bottom: 8px; }
+  .drop-zone p { color: var(--muted); font-size: 0.85rem; margin: 2px 0; }
+  .drop-zone p strong { color: var(--accent); cursor: pointer; }
+
+  #file-input { display: none; }
+
+  .file-list { margin-bottom: 10px; }
+  .file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    margin-bottom: 4px;
+    font-size: 0.8rem;
+  }
+  .file-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .file-item button {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1rem; padding: 0 2px; flex-shrink: 0;
+  }
+  .file-item button:hover { color: var(--error); }
+
+  .btn {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 7px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+  /* Right panel */
+  .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  .progress-card { display: none; }
+  .progress-card.visible { display: block; }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+  }
+  #progress-label { color: var(--muted); }
+  #progress-pct { font-weight: 600; color: var(--accent); }
+
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  #partial-text {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-style: italic;
+    min-height: 1.2em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .results-card { flex: 1; }
+
+  #results-area {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    min-height: 280px;
+    max-height: 500px;
+    overflow-y: auto;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+  #results-area.has-content { color: var(--text); }
+
+  .result-bundle {
+    margin: 6px 0;
+    padding: 8px 12px;
+    border-radius: 7px;
+    background: rgba(255,255,255,0.7);
+    border-left: 3px solid #888;
+  }
+  .result-meta {
+    font-size: 0.76rem;
+    font-weight: 700;
+    margin-bottom: 3px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .result-time { font-weight: 400; opacity: 0.7; }
+  .result-text { line-height: 1.6; }
+  .uncertain-word {
+    color: #9f1239;
+    background: rgba(244,114,182,0.22);
+    border-radius: 3px;
+    padding: 0 0.18rem;
+    cursor: help;
+  }
+
+  .download-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn-sm {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    background: var(--muted);
+  }
+  .status-dot.running { background: var(--accent); animation: pulse 1.2s infinite; }
+  .status-dot.done { background: var(--success); }
+  .status-dot.error { background: var(--error); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5b8def" stroke-width="2">
+    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+  </svg>
+  <h1>ASR Platform</h1>
+  <span id="server-status"><span class="status-dot"></span>connecting…</span>
+</header>
+
+<div class="grid">
+  <!-- Left: config -->
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>Model</h2>
+
+      <label>Family</label>
+      <select id="model-family" onchange="updateModelOptions()">
+        <option value="faster_whisper">FasterWhisper DE</option>
+        <option value="parakeet">Parakeet (ONNX)</option>
+        <option value="stable_whisper">Stable-Whisper (word-level)</option>
+        <option value="whisper">Whisper (segment-level)</option>
+      </select>
+
+      <label>Variant</label>
+      <select id="model-variant"></select>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Options</h2>
+
+      <div class="toggle-row">
+        <span>Speaker diarization</span>
+        <label class="toggle">
+          <input type="checkbox" id="diarize" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row" id="diarize-first-row">
+        <span>Diarize first</span>
+        <label class="toggle">
+          <input type="checkbox" id="diarize-first">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div id="diarize-first-hint" style="margin:-8px 0 14px;color:var(--muted);font-size:0.75rem;line-height:1.35">
+        Aktiviert den Turn-first-Flow, wenn Speaker-Diarization eingeschaltet ist.
+      </div>
+
+      <label>Language</label>
+      <select id="language">
+        <option value="de" selected>Deutsch (de)</option>
+        <option value="en">English (en)</option>
+        <option value="auto">Auto-detect</option>
+      </select>
+
+      <label>Number of speakers</label>
+      <select id="num-speakers">
+        <option value="" selected>Auto</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+      </select>
+
+      <label>Emotion recognition</label>
+      <select id="emotion">
+        <option value="none" selected>Aus</option>
+        <option value="text">Text (German-Emotions, XLM-R)</option>
+        <option value="audio">Audio (wav2vec2, emo-DB)</option>
+        <option value="audio-dim">Audio-Dim (audeering MSP, Arousal/Dominance/Valenz)</option>
+        <option value="fusion">Fusion (Text-Valenz + Audio-Arousal)</option>
+        <option value="sensevoice">SenseVoice (SER)</option>
+      </select>
+      <div style="margin:6px 0 0;color:var(--muted);font-size:0.75rem;line-height:1.35">
+        Optionaler, modularer Zusatzschritt nach der Transkription. „sensevoice-small"
+        als Modell liefert Emotion bereits selbst.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Audio files</h2>
+
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <p>Drop files here or <strong>browse</strong></p>
+        <p>MP3, WAV, M4A, FLAC, OGG</p>
+      </div>
+      <input type="file" id="file-input" accept=".mp3,.wav,.m4a,.flac,.ogg,.mp4,.webm" multiple>
+
+      <div class="file-list" id="file-list"></div>
+
+      <label style="margin-top:12px;font-size:0.8rem;color:var(--muted)">Ground Truth <span style="font-weight:400">(optional)</span></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div id="gt-txt-drop" style="border:1px dashed var(--border);border-radius:6px;padding:6px 10px;font-size:0.78rem;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s;min-width:0;overflow:hidden"
+             onclick="document.getElementById('gt-txt-input').click()">
+          <div style="font-weight:600;margin-bottom:2px">.txt <span style="font-weight:400">→ WER/CER</span></div>
+          <div id="gt-txt-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Drop oder klicken</div>
+        </div>
+        <div id="gt-rttm-drop" style="border:1px dashed var(--border);border-radius:6px;padding:6px 10px;font-size:0.78rem;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s;min-width:0;overflow:hidden"
+             onclick="document.getElementById('gt-rttm-input').click()">
+          <div style="font-weight:600;margin-bottom:2px">.rttm <span style="font-weight:400">→ DER/WDER</span></div>
+          <div id="gt-rttm-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Drop oder klicken</div>
+        </div>
+      </div>
+      <input type="file" id="gt-txt-input"  accept=".txt"  style="display:none">
+      <input type="file" id="gt-rttm-input" accept=".rttm" style="display:none">
+
+      <button class="btn btn-primary" id="run-btn" disabled onclick="runTranscription()">
+        Run Transcription
+      </button>
+    </div>
+  </div>
+
+  <!-- Right: progress + results -->
+  <div class="right-panel">
+    <div class="card progress-card" id="progress-card">
+      <h2>Progress</h2>
+      <div class="progress-header">
+        <span id="progress-label">Starting…</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-bar"></div>
+      </div>
+      <div id="partial-text"></div>
+    </div>
+
+    <div class="card results-card">
+      <h2 style="display:flex;align-items:center;justify-content:space-between">
+        Results
+        <span id="result-status"></span>
+      </h2>
+      <div id="results-area">Run a transcription to see results here.</div>
+      <div class="download-row">
+        <button class="btn-sm" id="dl-txt"       disabled onclick="download('txt')">↓ TXT</button>
+        <button class="btn-sm" id="dl-html"      disabled onclick="downloadHtml()">↓ HTML</button>
+        <button class="btn-sm" id="dl-analysis"  disabled onclick="downloadAnalysis()">↓ Analyse</button>
+        <button class="btn-sm" id="btn-protocol" disabled onclick="openProtocolModal()" style="background:#7c3aed;color:#fff">Protokoll</button>
+        <button class="btn-sm" id="btn-edit-das" disabled onclick="openInDas()" style="margin-left:auto;background:var(--primary);color:#fff">Edit in DAS →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Protocol modal ──────────────────────────────────────────────── -->
+<div id="protocol-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:200;overflow-y:auto;padding:2rem 1rem">
+  <div style="background:#fff;max-width:660px;margin:0 auto;border-radius:16px;padding:2rem;box-shadow:0 24px 64px rgba(0,0,0,0.18)">
+    <h2 style="margin:0 0 1.5rem;font-size:1.2rem">Klinisches Protokoll generieren</h2>
+
+    <div id="proto-form">
+      <fieldset style="border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1rem">
+        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">A. Metadaten</legend>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem 1rem">
+          <label style="font-size:0.82rem;font-weight:600">Datum<br><input id="proto-date" type="date" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
+          <label style="font-size:0.82rem;font-weight:600">Uhrzeit<br><input id="proto-time" type="time" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
+          <label style="font-size:0.82rem;font-weight:600">Ort<br><input id="proto-location" placeholder="z. B. Ambulanz, ASD-Büro" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
+          <label style="font-size:0.82rem;font-weight:600">Gesprächsanlass
+            <select id="proto-context" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px">
+              <option>Hilfeplangespräch</option>
+              <option>Krisenintervention</option>
+              <option>Routinegespräch</option>
+              <option>Erstgespräch</option>
+              <option>Abschlussgespräch</option>
+              <option>Fallkonferenz</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset style="border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1rem">
+        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Sprecher-Rollen</legend>
+        <div id="speaker-roles-container" style="display:grid;gap:0.5rem"></div>
+      </fieldset>
+
+      <fieldset style="border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1.5rem">
+        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Anonymisierung (Namen → Rollen)</legend>
+        <div id="name-replacement-rows" style="display:grid;gap:0.4rem;margin-bottom:0.5rem"></div>
+        <button type="button" onclick="addNameRow()" style="font-size:0.8rem;padding:0.3rem 0.7rem;border-radius:6px">+ Name hinzufügen</button>
+      </fieldset>
+
+      <div style="display:flex;gap:0.75rem;justify-content:flex-end">
+        <button type="button" onclick="closeProtocolModal()" style="padding:0.55rem 1.1rem;border-radius:8px">Abbrechen</button>
+        <button type="button" onclick="submitProtocol()" id="proto-submit-btn" style="padding:0.55rem 1.1rem;border-radius:8px;background:#7c3aed;color:#fff;border-color:transparent">Protokoll generieren</button>
+      </div>
+    </div>
+
+    <div id="proto-result" style="display:none;margin-top:1.5rem">
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+        <strong style="font-size:0.9rem">Generiertes Protokoll</strong>
+        <button type="button" onclick="downloadProtocol()" style="font-size:0.8rem;padding:0.3rem 0.7rem;border-radius:6px">TXT herunterladen</button>
+      </div>
+      <pre id="proto-text" style="white-space:pre-wrap;font-family:inherit;font-size:0.82rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;max-height:50vh;overflow-y:auto;line-height:1.6"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODELS = {
+  parakeet: [
+    { id: "parakeet-int8",  label: "Parakeet INT8 — fastest" },
+    { id: "parakeet-fp16",  label: "Parakeet FP16" },
+    { id: "parakeet-fp32",  label: "Parakeet FP32" },
+  ],
+  faster_whisper: [
+    { id: "faster-whisper-de",    label: "FasterWhisper Large-v3-Turbo DE (TheChola)" },
+    { id: "faster-whisper-de-v2", label: "FasterWhisper Large-v2 DE (bofenghuang)" },
+    { id: "faster-whisper-turbo", label: "FasterWhisper Large-v3-Turbo (multilingual)" },
+  ],
+  whisper: [
+    { id: "whisper-tiny",   label: "Whisper Tiny (segment-level)" },
+    { id: "whisper-base",   label: "Whisper Base (segment-level)" },
+    { id: "whisper-small",  label: "Whisper Small (segment-level)" },
+    { id: "whisper-medium", label: "Whisper Medium (segment-level)" },
+  ],
+  stable_whisper: [
+    { id: "stable-whisper-tiny",   label: "Stable-Whisper Tiny (word-level)" },
+    { id: "stable-whisper-base",   label: "Stable-Whisper Base (word-level)" },
+    { id: "stable-whisper-small",  label: "Stable-Whisper Small (word-level)" },
+    { id: "stable-whisper-medium", label: "Stable-Whisper Medium (word-level)" },
+  ],
+};
+
+let selectedFiles = [];
+let lastResult    = null;
+let lastJobId     = null;
+let pollInterval  = null;
+
+// Ground truth file input wiring + drag-and-drop
+function setupGtDrop(dropId, inputId, labelId) {
+  const drop  = document.getElementById(dropId);
+  const input = document.getElementById(inputId);
+  const label = document.getElementById(labelId);
+
+  input.addEventListener("change", () => {
+    label.textContent = input.files?.[0]?.name || "Keine Datei";
+  });
+
+  drop.addEventListener("dragover",  e => { e.preventDefault(); drop.style.borderColor = "var(--accent)"; drop.style.background = "rgba(91,141,239,0.06)"; });
+  drop.addEventListener("dragleave", () => { drop.style.borderColor = ""; drop.style.background = ""; });
+  drop.addEventListener("drop", e => {
+    e.preventDefault();
+    drop.style.borderColor = ""; drop.style.background = "";
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    label.textContent = file.name;
+  });
+}
+
+setupGtDrop("gt-txt-drop",  "gt-txt-input",  "gt-txt-label");
+setupGtDrop("gt-rttm-drop", "gt-rttm-input", "gt-rttm-label");
+
+function updateModelOptions() {
+  const family = document.getElementById("model-family").value;
+  const sel = document.getElementById("model-variant");
+  sel.innerHTML = "";
+  MODELS[family].forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.label;
+    sel.appendChild(opt);
+  });
+
+  updateDiarizeFirstState();
+}
+
+function updateDiarizeFirstState() {
+  const diarize = document.getElementById("diarize");
+  const diarizeFirst = document.getElementById("diarize-first");
+  const row = document.getElementById("diarize-first-row");
+  const hint = document.getElementById("diarize-first-hint");
+
+  const allowSelection = diarize.checked;
+
+  diarizeFirst.disabled = !allowSelection;
+  if (!allowSelection) diarizeFirst.checked = false;
+
+  row.style.opacity = "1";
+  hint.style.opacity = "1";
+}
+
+// Drop zone
+const dropZone = document.getElementById("drop-zone");
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+dropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropZone.classList.remove("drag-over");
+  addFiles([...e.dataTransfer.files]);
+});
+document.getElementById("file-input").addEventListener("change", e => {
+  addFiles([...e.target.files]);
+  e.target.value = "";
+});
+
+function addFiles(files) {
+  files.forEach(f => {
+    if (!selectedFiles.find(x => x.name === f.name && x.size === f.size)) {
+      selectedFiles.push(f);
+    }
+  });
+  renderFileList();
+}
+
+function removeFile(idx) {
+  selectedFiles.splice(idx, 1);
+  renderFileList();
+}
+
+function renderFileList() {
+  const list = document.getElementById("file-list");
+  list.innerHTML = "";
+  selectedFiles.forEach((f, i) => {
+    const item = document.createElement("div");
+    item.className = "file-item";
+    const size = f.size > 1e6 ? (f.size/1e6).toFixed(1)+"MB" : (f.size/1e3).toFixed(0)+"KB";
+    item.innerHTML = `<span>📄 ${f.name} <span style="color:var(--muted);font-size:0.78rem">${size}</span></span>
+                      <button onclick="removeFile(${i})">×</button>`;
+    list.appendChild(item);
+  });
+  document.getElementById("run-btn").disabled = selectedFiles.length === 0;
+}
+
+async function runTranscription() {
+  if (selectedFiles.length === 0) return;
+  const file = selectedFiles[0]; // process one at a time
+
+  const model    = document.getElementById("model-variant").value;
+  const diarize  = document.getElementById("diarize").checked;
+  const diarizeFirst = document.getElementById("diarize-first").checked && diarize;
+  const language = document.getElementById("language").value;
+  const numSpk   = document.getElementById("num-speakers").value; // "" = Auto
+  const emotion  = document.getElementById("emotion").value;       // "none" = off
+
+  setRunning(true);
+  showProgress(true);
+  setProgress(0, "Uploading…", "");
+  lastResult = null;
+  toggleDownloads(false);
+
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("model", model);
+  fd.append("diarize", diarize ? "true" : "false");
+  fd.append("diarize_first", diarizeFirst ? "true" : "false");
+  fd.append("language", language === "auto" ? "" : language);
+  if (numSpk) fd.append("num_speakers", numSpk);
+  if (emotion && emotion !== "none") fd.append("emotion", emotion);
+  const gtTxt  = document.getElementById("gt-txt-input").files?.[0];
+  const gtRttm = document.getElementById("gt-rttm-input").files?.[0];
+  if (gtTxt)  fd.append("ground_truth_txt",  gtTxt);
+  if (gtRttm) fd.append("ground_truth_rttm", gtRttm);
+
+  try {
+    // Start job
+    const startRes = await fetch("/transcribe", { method: "POST", body: fd });
+    if (!startRes.ok) throw new Error(await startRes.text());
+    const { job_id } = await startRes.json();
+    lastJobId = job_id;
+
+    // Poll progress
+    await pollProgress(job_id);
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    setRunning(false);
+  }
+}
+
+function pollProgress(jobId) {
+  return new Promise((resolve, reject) => {
+    pollInterval = setInterval(async () => {
+      try {
+        const res = await fetch(`/progress/${jobId}`);
+        const data = await res.json();
+
+        if (data.status === "processing") {
+          const pct = data.progress_percent || 0;
+          const label = `Chunk ${data.current_chunk || 0} / ${data.total_chunks || 1}`;
+          setProgress(pct, label, data.partial_text || "");
+
+        } else if (data.status === "complete") {
+          clearInterval(pollInterval);
+          setProgress(100, "Done", "");
+          showResults(data.result);
+          resolve();
+
+        } else if (data.status === "error") {
+          clearInterval(pollInterval);
+          showError(data.message || "Unknown error");
+          reject(new Error(data.message));
+        }
+      } catch (e) {
+        clearInterval(pollInterval);
+        reject(e);
+      }
+    }, 800);
+  });
+}
+
+function setProgress(pct, label, partial) {
+  document.getElementById("progress-bar").style.width = pct + "%";
+  document.getElementById("progress-pct").textContent = pct + "%";
+  document.getElementById("progress-label").textContent = label;
+  document.getElementById("partial-text").textContent = partial;
+}
+
+function showProgress(visible) {
+  document.getElementById("progress-card").classList.toggle("visible", visible);
+}
+
+const SPEAKER_COLORS    = ["#4e9af1","#f06a6a","#57c785","#f5a623","#9b59b6","#1abc9c","#e67e22","#e74c3c"];
+const UNCERTAIN_THRESHOLD = 0.65;
+
+function escHtml(t) {
+  return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function buildSegmentHtml(seg, words) {
+  const s = seg.start || 0, e = seg.end || 0;
+  const sw = words.filter(w => (w.start||0) >= s - 0.05 && (w.end||0) <= e + 0.05 && (w.word||"").trim());
+  if (!sw.length || !sw.some(w => "probability" in w)) return escHtml(seg.text || "");
+  return sw.map(w => {
+    const tok = escHtml((w.word||"").trim());
+    return (w.probability ?? 1) < UNCERTAIN_THRESHOLD
+      ? `<span class="uncertain-word" title="${(((w.probability??1)*100)|0)}% Konfidenz">${tok}</span>`
+      : tok;
+  }).join(" ");
+}
+
+function showResults(result) {
+  lastResult = result;
+  const area = document.getElementById("results-area");
+  area.className = "has-content";
+
+  const words    = result.words    || [];
+  const segments = result.segments || [];
+  const speakers = [...new Set(segments.map(s => s.speaker || "SPEAKER_00"))];
+  const colorMap = Object.fromEntries(speakers.map((sp, i) => [sp, SPEAKER_COLORS[i % SPEAKER_COLORS.length]]));
+
+  let uncertainCount = 0;
+
+  if (segments.length > 0) {
+    area.innerHTML = segments.map(seg => {
+      const sp      = seg.speaker || "SPEAKER_00";
+      const color   = colorMap[sp] || "#888";
+      const html    = buildSegmentHtml(seg, words);
+      uncertainCount += (html.match(/class="uncertain-word"/g) || []).length;
+      return `<div class="result-bundle" style="border-left-color:${color}">
+        <div class="result-meta" style="color:${color}">${sp} <span class="result-time">${formatTime(seg.start)}</span></div>
+        <div class="result-text">${html}</div>
+      </div>`;
+    }).join("");
+  } else {
+    area.textContent = result.text || "(no output)";
+  }
+
+  const dasBtn = document.getElementById("btn-edit-das");
+  dasBtn.style.opacity = uncertainCount > 0 ? "1" : "0.45";
+  dasBtn.title = uncertainCount > 0
+    ? `${uncertainCount} unsichere Wörter — Nachbearbeitung empfohlen`
+    : "Keine unsicheren Wörter — Nachbearbeitung evtl. nicht nötig";
+
+  const rtf = result.audio_duration > 0 ? (result.runtime / result.audio_duration).toFixed(3) : "—";
+  const unc = uncertainCount > 0 ? ` · <span style="color:#9f1239">⚠ ${uncertainCount} unsicher</span>` : "";
+  document.getElementById("result-status").innerHTML =
+    `<span class="status-dot done"></span> Done &nbsp;<span style="font-size:0.78rem;color:var(--muted);font-weight:500">RTF ${rtf}${unc}</span>`;
+  toggleDownloads(true);
+}
+
+async function downloadAnalysis() {
+  if (!lastJobId) return;
+  const a = Object.assign(document.createElement("a"), {
+    href: `/job/${lastJobId}/analysis`,
+    download: "",
+  });
+  a.click();
+}
+
+async function downloadHtml() {
+  if (!lastJobId) return;
+  const resp = await fetch(`/job/${lastJobId}/transcript`);
+  const html = await resp.text();
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"})),
+    download: "transkript.html",
+  });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function showError(msg) {
+  const area = document.getElementById("results-area");
+  area.className = "";
+  area.textContent = "Error: " + msg;
+  document.getElementById("result-status").innerHTML = `<span class="status-dot error"></span> Error`;
+  showProgress(false);
+}
+
+function setRunning(running) {
+  document.getElementById("run-btn").disabled = running || selectedFiles.length === 0;
+  document.getElementById("run-btn").textContent = running ? "Processing…" : "Run Transcription";
+  if (running) {
+    document.getElementById("result-status").innerHTML = `<span class="status-dot running"></span> Running`;
+  }
+}
+
+function openInDas() {
+  if (!lastJobId) return;
+  window.open(`/editor/?job=${lastJobId}`, "_blank");
+}
+
+// ── Protocol modal ────────────────────────────────────────────────────────
+const ROLE_OPTIONS = [
+  "Psychiater/in","Psychologe/in","Psychotherapeut/in",
+  "Sozialarbeiter/in","Sozialpädagoge/in","Fachkraft ASD",
+  "Mutter","Vater","Elternteil","Kind/Jugendliche:r",
+  "Vormund","Betreuer/in","Unbekannt"
+];
+
+function openProtocolModal() {
+  if (!lastResult) return;
+  const speakers = [...new Set((lastResult.segments || []).map(s => s.speaker || "SPEAKER_00"))];
+  const container = document.getElementById("speaker-roles-container");
+  container.innerHTML = "";
+  speakers.forEach(spk => {
+    const row = document.createElement("div");
+    row.style.cssText = "display:grid;grid-template-columns:110px 1fr;align-items:center;gap:0.5rem;font-size:0.82rem;font-weight:600";
+    const opts = ROLE_OPTIONS.map(r => `<option>${r}</option>`).join("");
+    row.innerHTML = `<span>${spk}</span><select id="role-${spk}" style="padding:0.35rem;border:1px solid #cbd5e1;border-radius:6px">${opts}</select>`;
+    container.appendChild(row);
+  });
+  // pre-fill date/time
+  const now = new Date();
+  document.getElementById("proto-date").value = now.toISOString().split("T")[0];
+  document.getElementById("proto-time").value = now.toTimeString().slice(0,5);
+  document.getElementById("proto-result").style.display = "none";
+  document.getElementById("proto-form").style.display = "block";
+  document.getElementById("protocol-modal").style.display = "block";
+}
+
+function closeProtocolModal() {
+  document.getElementById("protocol-modal").style.display = "none";
+}
+
+function addNameRow() {
+  const container = document.getElementById("name-replacement-rows");
+  const row = document.createElement("div");
+  row.style.cssText = "display:grid;grid-template-columns:1fr auto 1fr auto;gap:0.4rem;align-items:center;font-size:0.82rem";
+  row.innerHTML = `
+    <input class="name-input" placeholder="Name (z. B. Sarah)" style="padding:0.35rem;border:1px solid #cbd5e1;border-radius:6px">
+    <span style="color:#94a3b8">→</span>
+    <input class="role-input" placeholder="Rolle (z. B. Kind)" style="padding:0.35rem;border:1px solid #cbd5e1;border-radius:6px">
+    <button type="button" onclick="this.parentElement.remove()" style="padding:0.2rem 0.5rem;border-radius:6px;color:#b91c1c;border-color:rgba(185,28,28,0.2)">✕</button>`;
+  container.appendChild(row);
+}
+
+async function submitProtocol() {
+  const speakers = [...new Set((lastResult.segments || []).map(s => s.speaker || "SPEAKER_00"))];
+  const speakerRoles = {};
+  speakers.forEach(spk => {
+    speakerRoles[spk] = document.getElementById(`role-${spk}`)?.value || spk;
+  });
+
+  const nameReplacements = {};
+  document.querySelectorAll("#name-replacement-rows > div").forEach(row => {
+    const name = row.querySelector(".name-input")?.value.trim();
+    const role = row.querySelector(".role-input")?.value.trim();
+    if (name && role) nameReplacements[name] = role;
+  });
+
+  const metadata = {
+    date:     document.getElementById("proto-date").value,
+    time:     document.getElementById("proto-time").value,
+    location: document.getElementById("proto-location").value,
+    context:  document.getElementById("proto-context").value,
+  };
+
+  const btn = document.getElementById("proto-submit-btn");
+  btn.disabled = true;
+  btn.textContent = "Generiere…";
+  document.getElementById("proto-result").style.display = "none";
+
+  try {
+    const resp = await fetch(`/protocol`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ segments: lastResult?.segments || [], speaker_roles: speakerRoles, name_replacements: nameReplacements, metadata }),
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error);
+    document.getElementById("proto-text").textContent = data.protocol;
+    document.getElementById("proto-result").style.display = "block";
+  } catch (e) {
+    document.getElementById("proto-text").textContent = "Fehler: " + e.message;
+    document.getElementById("proto-result").style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Protokoll generieren";
+  }
+}
+
+function downloadProtocol() {
+  const text = document.getElementById("proto-text").textContent;
+  const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `protokoll_${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function toggleDownloads(enabled) {
+  ["dl-txt","dl-html","dl-analysis","btn-edit-das","btn-protocol"].forEach(id => {
+    document.getElementById(id).disabled = !enabled;
+  });
+}
+
+function formatTime(secs) {
+  const m = Math.floor(secs / 60).toString().padStart(2, "0");
+  const s = Math.floor(secs % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function download(format) {
+  if (!lastResult) return;
+  const filename = "transcription." + format;
+  let content = "";
+  const mime = format === "json" ? "application/json" : "text/plain";
+
+  if (format === "json") {
+    content = JSON.stringify(lastResult, null, 2);
+  } else if (format === "txt") {
+    const segs = lastResult.segments || [];
+    content = segs.map(s => `[${s.speaker || "SPEAKER_00"}] [${formatTime(s.start)}] ${s.text}`).join("\n");
+  } else if (format === "srt") {
+    const segs = lastResult.segments || [];
+    content = segs.map((s, i) =>
+      `${i+1}\n${toSrtTime(s.start)} --> ${toSrtTime(s.end)}\n${s.text}\n`
+    ).join("\n");
+  } else if (format === "vtt") {
+    const segs = lastResult.segments || [];
+    content = "WEBVTT\n\n" + segs.map(s =>
+      `${toSrtTime(s.start).replace(",",".")} --> ${toSrtTime(s.end).replace(",",".")}\n${s.text}\n`
+    ).join("\n");
+  }
+
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function toSrtTime(secs) {
+  const h = Math.floor(secs / 3600).toString().padStart(2,"0");
+  const m = Math.floor((secs % 3600) / 60).toString().padStart(2,"0");
+  const s = Math.floor(secs % 60).toString().padStart(2,"0");
+  const ms = Math.round((secs % 1) * 1000).toString().padStart(3,"0");
+  return `${h}:${m}:${s},${ms}`;
+}
+
+// Server status
+async function checkHealth() {
+  try {
+    const res = await fetch("/health");
+    const data = await res.json();
+    const el = document.getElementById("server-status");
+    el.innerHTML = `<span class="status-dot done"></span> ${data.status}`;
+  } catch {
+    document.getElementById("server-status").innerHTML =
+      `<span class="status-dot error"></span> offline`;
+  }
+}
+
+// Init
+updateModelOptions();
+document.getElementById("diarize").addEventListener("change", updateDiarizeFirstState);
+document.getElementById("model-family").addEventListener("change", updateDiarizeFirstState);
+checkHealth();
+</script>
+</body>
+</html>

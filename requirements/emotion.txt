@@ -1,0 +1,20 @@
+# Emotion-recognition layer (pipeline/emotion/) — shared env for the two
+# transformers-based approaches:
+#   approach 2  text  -> ChrisLalk/German-Emotions  (XLM-RoBERTa, emotion_text_worker.py)
+#   approach 3  audio -> padmalcom/wav2vec2-large-emotion-detection-german (emotion_audio_worker.py)
+#
+# Deliberately NOT `-r shared.txt`: this env neither diarizes nor transcribes,
+# so it must not pull pyannote/flask/onnxruntime (and notably not librosa→numba→
+# llvmlite, which needs a from-source build + cmake). It only needs torch +
+# transformers and a wav reader — all available as prebuilt wheels.
+#
+# torch is pinned to 2.2.2 to match the rest of the project's validated stack;
+# huggingface_hub<0.26 keeps tokenizer/model downloads on the API the other envs
+# use. Audio clips are pre-cut to 16 kHz mono WAV by the caller, so soundfile is
+# enough — no resampling/librosa needed.
+torch==2.2.2
+huggingface_hub>=0.23.5,<0.26
+numpy<2
+soundfile>=0.13.1
+transformers>=4.38,<4.46
+sentencepiece>=0.1.99

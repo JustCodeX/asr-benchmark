@@ -1,0 +1,23 @@
+.env
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Modelle, Uploads, Ergebnisse
+models/
+api/models/
+api/temp_uploads/
+Transcriptions/
+logs/
+/Benchmark*.md
+
+# Eigene Audios und Referenzen: können Rechte Dritter berühren
+cli/audiofiles/*
+cli/groundtruth/*
+!.gitkeep
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
