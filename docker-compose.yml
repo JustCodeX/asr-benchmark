@@ -131,7 +131,7 @@ services:
 
   # SenseVoice multi-task backend (approach 1 of the emotion layer): ASR + speech
   # emotion in one model. The text/audio emotion post-steps (approaches 2 & 3)
-  # run natively via the 'emotion' conda env — see docs/anleitung.md.
+  # run natively via the 'emotion' conda env — see docs/guide.md.
   sensevoice-cpu:
     profiles: [ "sensevoice-cpu" ]
     build:

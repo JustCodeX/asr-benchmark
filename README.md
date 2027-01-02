@@ -1,13 +1,13 @@
 # asr-benchmark
 
-Vergleicht Spracherkennungs-Modelle auf deutschen Gesprächen, mit Sprechertrennung und automatischer Auswertung (WER, CER, DER, WDER, Laufzeit, Speicher). Dazu gehören eine Web-Oberfläche mit Transkript-Editor und eine Kommandozeile.
+Compares speech recognition models on German conversations, with speaker diarization and automatic evaluation (WER, CER, DER, WDER, runtime, memory). Comes with a web UI including a transcript editor, and a command line.
 
-**Modelle:** Parakeet, Faster-Whisper, Whisper, Stable-Whisper, SenseVoice. **Sprechertrennung:** pyannote.
+**Models:** Parakeet, Faster-Whisper, Whisper, Stable-Whisper, SenseVoice. **Diarization:** pyannote.
 
-## Was du brauchst
+## What you need
 
-- [Docker](https://www.docker.com/products/docker-desktop/) mit Compose v2
-- einen kostenlosen [Hugging-Face-Token](https://huggingface.co/settings/tokens). Von dort kommen die Modelle. Für die Sprechertrennung musst du eingeloggt einmal die Bedingungen von [speaker-diarization-3.0](https://huggingface.co/pyannote/speaker-diarization-3.0) und [segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) annehmen.
+- [Docker](https://www.docker.com/products/docker-desktop/) with Compose v2
+- a free [Hugging Face token](https://huggingface.co/settings/tokens). The models come from there. For diarization, log in and accept the terms of [speaker-diarization-3.0](https://huggingface.co/pyannote/speaker-diarization-3.0) and [segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) once.
 
 ## Start
 
@@ -18,37 +18,37 @@ cp .env.example .env
 docker compose --profile parakeet-cpu up --build
 ```
 
-Vor dem letzten Befehl `HF_TOKEN` in `.env` eintragen. Danach läuft die Oberfläche auf http://localhost:5092. Der erste Lauf lädt die Modelle und dauert länger.
+Before the last command, put your `HF_TOKEN` into `.env`. The web UI then runs at http://localhost:5092. The first run downloads the models and takes longer.
 
-Weitere Profile: `faster-whisper-cpu`, `whisper-cpu`, `sensevoice-cpu`, mit NVIDIA-Karte jeweils `-gpu`. Immer nur eins gleichzeitig.
+Other profiles: `faster-whisper-cpu`, `whisper-cpu`, `sensevoice-cpu`, or `-gpu` instead of `-cpu` with an NVIDIA card. Run only one at a time.
 
-## Eigener Benchmark
+## Your own benchmark
 
-Läuft ohne Docker, auf dem Mac nutzt die Sprechertrennung dann auch die GPU. Braucht [Conda](https://docs.conda.io/projects/conda/en/latest/user-guide/install/).
+Runs without Docker, so on a Mac the diarization can use the GPU. Needs [Conda](https://docs.conda.io/projects/conda/en/latest/user-guide/install/).
 
-1. `bash scripts/setup-native.sh` richtet die Umgebungen ein.
-2. Audios nach `cli/audiofiles/` legen, Referenzen gleichen Namens als `.txt` und `.rttm` nach `cli/groundtruth/` ([Format](docs/anleitung.md#referenzen)).
-3. `bash scripts/benchmark.sh` rechnet alle Kombinationen und schreibt eine Tabelle.
+1. `bash scripts/setup-native.sh` sets up the environments.
+2. Put audio files into `cli/audiofiles/` and references with the same name as `.txt` and `.rttm` into `cli/groundtruth/` ([format](docs/guide.md#references)).
+3. `bash scripts/benchmark.sh` runs all combinations and writes a table.
 
-## Ergebnisse
+## Results
 
-Mittel über 167 Minuten Podcast mit je vier Stimmen, Apple M1, jeweils die Reihenfolge mit dem besseren WER ([alle Zahlen](docs/ergebnisse.md)):
+Average over 167 minutes of German podcast with four voices each, Apple M1, each model in the order that gave the better WER ([all numbers](docs/results.md)):
 
-| Modell | Reihenfolge | WER | DER | Rechenzeit / Audiolänge |
+| Model | Order | WER | DER | Runtime / audio length |
 |---|---|---:|---:|---:|
-| faster-whisper-de | erst Sprecher, dann Text | **7,3 %** | 6,9 % | 1,35 |
-| stable-whisper-small | erst Text, dann Sprecher | 10,7 % | **4,2 %** | 0,80 |
-| parakeet-int8 | erst Sprecher, dann Text | 12,1 % | 5,1 % | **0,59** |
-| whisper-small | erst Text, dann Sprecher | 12,3 % | 5,7 % | 0,80 |
+| faster-whisper-de | speakers first, then text | **7.3 %** | 6.9 % | 1.35 |
+| stable-whisper-small | text first, then speakers | 10.7 % | **4.2 %** | 0.80 |
+| parakeet-int8 | speakers first, then text | 12.1 % | 5.1 % | **0.59** |
+| whisper-small | text first, then speakers | 12.3 % | 5.7 % | 0.80 |
 
-Audios und Transkripte liegen aus Urheberrechtsgründen nicht im Repo.
+Audio and transcripts are not in the repo for copyright reasons.
 
-## Mehr
+## More
 
-[Anleitung](docs/anleitung.md) (Kommandozeile, Emotionserkennung, Protokoll per LLM, Fehlersuche) · [Emotions-Labels](docs/emotion-labels.md)
+[Guide](docs/guide.md) (command line, emotion recognition, protocol by LLM, troubleshooting) · [Emotion labels](docs/emotion-labels.md)
 
-Die Oberfläche hat keine Anmeldung und ist nur für den eigenen Rechner gedacht.
+The web UI has no login and is meant for your own computer only.
 
-## Herkunft und Lizenz
+## Origin and license
 
-Audio-Zerlegung, Modell-Laden, API-Grundgerüst und Dockerfiles gehen auf [parakeet-tdt-0.6b-v3-fastapi-openai](https://github.com/groxaxo/parakeet-tdt-0.6b-v3-fastapi-openai) zurück, einen Fork von [Shadowfita/parakeet-tdt-0.6b-v2-fastapi](https://github.com/Shadowfita/parakeet-tdt-0.6b-v2-fastapi) (GPL-3.0), und wurden 2026 stark verändert. Deshalb steht auch dieses Repo unter [GPL-3.0](LICENSE). Die Modelle haben eigene Lizenzen.
+Audio chunking, model loading, the API skeleton and the Dockerfiles are based on [parakeet-tdt-0.6b-v3-fastapi-openai](https://github.com/groxaxo/parakeet-tdt-0.6b-v3-fastapi-openai), a fork of [Shadowfita/parakeet-tdt-0.6b-v2-fastapi](https://github.com/Shadowfita/parakeet-tdt-0.6b-v2-fastapi) (GPL-3.0), and were heavily modified in 2026. This repo is therefore also under [GPL-3.0](LICENSE). The models have their own licenses.

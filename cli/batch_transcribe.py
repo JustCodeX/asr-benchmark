@@ -70,14 +70,14 @@ def transcribe_file(audio_path: Path, args, device: str) -> dict:
 
     with tempfile.TemporaryDirectory() as tmp:
         wav_path = os.path.join(tmp, "input.wav")
-        print("  Konvertiere nach WAV ...", flush=True)
+        print("  Converting to WAV ...", flush=True)
         t_pre = time.perf_counter()
         to_wav(str(audio_path), wav_path)
         preprocessing_time = time.perf_counter() - t_pre
         audio_duration = get_duration(wav_path)
 
         _res_stop, _res_stats, _res_thread = start_resource_tracker(device=device)
-        print(f"  Pipeline läuft ({hms(audio_duration)} Audio) ...", flush=True)
+        print(f"  Pipeline running ({hms(audio_duration)} of audio) ...", flush=True)
 
         pipeline_kwargs = dict(
             wav_path=wav_path,
@@ -120,7 +120,7 @@ def transcribe_file(audio_path: Path, args, device: str) -> dict:
         if args.emotion != "none":
             from pipeline.emotion import annotate_emotions
             emotion_python = SENSEVOICE_PYTHON if args.emotion == "sensevoice" else EMOTION_PYTHON
-            print(f"  Emotionslayer: {args.emotion} ...", flush=True)
+            print(f"  Emotion layer: {args.emotion} ...", flush=True)
             annotate_emotions(result, wav_path, args.emotion, python_bin=emotion_python,
                               hf_token=HF_TOKEN, upload_dir=tmp, min_conf=args.emotion_min_conf)
 
@@ -131,7 +131,7 @@ def transcribe_file(audio_path: Path, args, device: str) -> dict:
         "model":                 args.model,
         "model_id":              cfg["model_id"],
         "device":                device,
-        "created_at":            datetime.now().strftime("%d.%m.%Y %H:%M"),
+        "created_at":            datetime.now().strftime("%Y-%m-%d %H:%M"),
         "text":                  result.get("text", ""),
         "segments":              result.get("segments", []),
         "words":                 result.get("words", []),
@@ -160,30 +160,30 @@ def transcribe_file(audio_path: Path, args, device: str) -> dict:
 
 def run() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("audio_files", nargs="+", help="Audiodateien")
-    parser.add_argument("--outdir", required=True, help="Zielordner für die Transkripte")
+    parser.add_argument("audio_files", nargs="+", help="audio files")
+    parser.add_argument("--outdir", required=True, help="output folder for the transcripts")
     parser.add_argument("--model", default="faster-whisper-de", choices=list(MODEL_REGISTRY.keys()))
     parser.add_argument("--language", default=DEFAULT_LANGUAGE)
     parser.add_argument("--num-speakers", type=int, default=None,
-                        help="Feste Sprecherzahl. Default: automatisch erkennen.")
+                        help="Fixed number of speakers. Default: detect automatically.")
     parser.add_argument("--diarize-first", dest="diarize_first", action="store_true", default=False,
-                        help="Erst diarisieren, dann pro Sprecher-Turn transkribieren (Default: ASR-first)")
+                        help="Diarize first, then transcribe each speaker turn (default: ASR-first)")
     parser.add_argument("--onset-bias", type=float, default=0.05)
     parser.add_argument("--emotion", default="none",
                         choices=["none", "text", "audio", "audio-dim", "fusion", "sensevoice"])
     parser.add_argument("--emotion-min-conf", dest="emotion_min_conf", type=float, default=0.0)
     parser.add_argument("--formats", default=",".join(FORMATS),
-                        help=f"Kommaliste aus {', '.join(FORMATS)} (Default: alle)")
+                        help=f"Comma-separated list from {', '.join(FORMATS)} (default: all)")
     parser.add_argument("--overwrite", action="store_true",
-                        help="Bereits vorhandene Transkripte neu erzeugen")
+                        help="Redo transcripts that already exist")
     parser.add_argument("--reexport", action="store_true",
-                        help="Nicht transkribieren — Ausgaben aus <outdir>/raw/*.json neu bauen")
+                        help="Do not transcribe — rebuild the outputs from <outdir>/raw/*.json")
     args = parser.parse_args()
 
     formats = [f.strip() for f in args.formats.split(",") if f.strip()]
     unknown = [f for f in formats if f not in FORMATS]
     if unknown:
-        parser.error(f"Unbekanntes Format: {', '.join(unknown)} (erlaubt: {', '.join(FORMATS)})")
+        parser.error(f"Unknown format: {', '.join(unknown)} (allowed: {', '.join(FORMATS)})")
 
     outdir  = Path(args.outdir).expanduser().resolve()
     raw_dir = outdir / "raw"
@@ -194,17 +194,17 @@ def run() -> None:
 
     files = [Path(f).expanduser().resolve() for f in args.audio_files]
     print("=" * 66)
-    print(f"  Modell:   {args.model} ({MODEL_REGISTRY[args.model]['model_id']})")
-    print(f"  Modus:    {'diarize-first' if args.diarize_first else 'asr-first'} + pyannote")
+    print(f"  Model:    {args.model} ({MODEL_REGISTRY[args.model]['model_id']})")
+    print(f"  Mode:     {'diarize-first' if args.diarize_first else 'asr-first'} + pyannote")
     print(f"  Device:   {device}")
-    print(f"  Formate:  {', '.join(formats)}")
-    print(f"  Ziel:     {outdir}")
-    print(f"  Dateien:  {len(files)}")
+    print(f"  Formats:  {', '.join(formats)}")
+    print(f"  Output:   {outdir}")
+    print(f"  Files:    {len(files)}")
     print("=" * 66, flush=True)
 
     if not HF_TOKEN:
-        print("! Kein HF_TOKEN gefunden — die Diarisierung (pyannote) wird fehlschlagen.\n"
-              "  huggingface-cli login  oder  HF_TOKEN=... setzen.", flush=True)
+        print("! No HF_TOKEN found — diarization (pyannote) will fail.\n"
+              "  Run huggingface-cli login  or  set HF_TOKEN=...", flush=True)
 
     done, skipped, failed = [], [], []
     for idx, audio in enumerate(files, 1):
@@ -212,13 +212,13 @@ def run() -> None:
         print(f"\n[{idx}/{len(files)}] {audio.name}", flush=True)
 
         if not audio.exists():
-            print("  ! Datei nicht gefunden — übersprungen")
-            failed.append((audio.name, "Datei nicht gefunden"))
+            print("  ! File not found — skipped")
+            failed.append((audio.name, "file not found"))
             continue
 
         targets = [outdir / f"{stem}.{fmt}" for fmt in formats]
         if not args.overwrite and all(t.exists() for t in targets):
-            print("  → bereits vorhanden, übersprungen (--overwrite erzwingt neu)")
+            print("  → already exists, skipped (--overwrite redoes it)")
             skipped.append(audio.name)
             continue
 
@@ -226,8 +226,8 @@ def run() -> None:
         try:
             if args.reexport:
                 if not json_path.exists():
-                    print(f"  ! Kein Roh-JSON unter {json_path.name} — übersprungen")
-                    failed.append((audio.name, "kein Roh-JSON für --reexport"))
+                    print(f"  ! No raw JSON at {json_path.name} — skipped")
+                    failed.append((audio.name, "no raw JSON for --reexport"))
                     continue
                 result = json.loads(json_path.read_text(encoding="utf-8"))
             else:
@@ -236,25 +236,25 @@ def run() -> None:
 
             written = export(result, outdir, stem, formats)
             rtf = float(result.get("total_rtf", 0.0))
-            print(f"  ✓ {len(result.get('segments', []))} Segmente, "
-                  f"{len({s.get('speaker') for s in result.get('segments', [])})} Sprecher"
-                  + (f", Laufzeit {hms(result.get('runtime', 0))} (RTF {rtf:.2f})" if rtf else ""))
+            print(f"  ✓ {len(result.get('segments', []))} segments, "
+                  f"{len({s.get('speaker') for s in result.get('segments', [])})} speakers"
+                  + (f", runtime {hms(result.get('runtime', 0))} (RTF {rtf:.2f})" if rtf else ""))
             for fmt, path in written.items():
                 print(f"    {fmt:<12} {path.name}")
             done.append(audio.name)
         except KeyboardInterrupt:
-            print("\nAbgebrochen.")
+            print("\nAborted.")
             raise
         except Exception as exc:
-            print(f"\n  ! Fehlgeschlagen: {exc}")
+            print(f"\n  ! Failed: {exc}")
             traceback.print_exc()
             failed.append((audio.name, str(exc)))
 
     print("\n" + "=" * 66)
-    print(f"  Fertig: {len(done)} · übersprungen: {len(skipped)} · fehlgeschlagen: {len(failed)}")
+    print(f"  Done: {len(done)} · skipped: {len(skipped)} · failed: {len(failed)}")
     for name, why in failed:
         print(f"    ! {name}: {why}")
-    print(f"  Gesamtlaufzeit: {hms(time.perf_counter() - _SCRIPT_START)}")
+    print(f"  Total runtime: {hms(time.perf_counter() - _SCRIPT_START)}")
     print("=" * 66)
 
     sys.exit(1 if failed else 0)

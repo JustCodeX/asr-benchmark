@@ -4,7 +4,7 @@ __pycache__/
 *.pyc
 .venv/
 
-# Modelle, Uploads, Ergebnisse
+# Models, uploads, results
 models/
 api/models/
 api/temp_uploads/
@@ -12,7 +12,7 @@ Transcriptions/
 logs/
 /Benchmark*.md
 
-# Eigene Audios und Referenzen: können Rechte Dritter berühren
+# Your own audio and references: may touch third-party rights
 cli/audiofiles/*
 cli/groundtruth/*
 !.gitkeep

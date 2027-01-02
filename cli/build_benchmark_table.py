@@ -8,7 +8,7 @@ Transcriptions/*.txt, picks the newest run per (audio, model, mode), and
 emits quality tables, resource tables and observations derived from those
 numbers.
 
-Every claim in the "Beobachtungen" section is computed from the parsed values,
+Every claim in the "Observations" section is computed from the parsed values,
 not templated prose — a missing combo shows up as a gap in the tables and is
 listed explicitly rather than silently averaged over.
 """
@@ -119,15 +119,15 @@ def _hardware() -> str:
         chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"],
                               capture_output=True, text=True, timeout=5).stdout.strip()
     except Exception:
-        chip = platform.processor() or "unbekannt"
+        chip = platform.processor() or "unknown"
     try:
         p = subprocess.run(["sysctl", "-n", "hw.perflevel0.logicalcpu",
                             "hw.perflevel1.logicalcpu", "hw.memsize"],
                            capture_output=True, text=True, timeout=5).stdout.split()
-        cores = f"{p[0]} P-Cores + {p[1]} E-Cores"
-        ram = f"{int(p[2]) / 1024**3:.0f} GB Unified Memory"
+        cores = f"{p[0]} P-cores + {p[1]} E-cores"
+        ram = f"{int(p[2]) / 1024**3:.0f} GB unified memory"
     except Exception:
-        cores, ram = "unbekannt", "unbekannt"
+        cores, ram = "unknown", "unknown"
     return f"**{chip}** ({cores}, {ram})"
 
 
@@ -157,14 +157,14 @@ def observations(data: dict) -> list[str]:
     except Exception:
         pass
     dur_txt = f"{total_audio:.0f} s" if total_audio < 60 else f"{total_audio / 60:.0f} min"
-    basis = (f"{len(eps)} Audio(s), {dur_txt} gesamt"
-             + (f", ~{words} Wörter Ground Truth" if words else ""))
-    out.append(f"**Datenbasis:** {basis}, {len(data)} Läufe.\n")
+    basis = (f"{len(eps)} audio file(s), {dur_txt} in total"
+             + (f", ~{words} words of ground truth" if words else ""))
+    out.append(f"**Data:** {basis}, {len(data)} runs.\n")
     if total_audio < 300:
-        out.append("> ⚠️ **Zu kleine Stichprobe für belastbare Aussagen.** Bei dieser Audiolänge "
-                   "verschiebt ein einzelnes falsch erkanntes Wort den WER stärker als die "
-                   "Abstände zwischen den Modellen. Die folgenden Punkte beschreiben diesen einen "
-                   "Lauf, keine Modell-Eigenschaften — dafür braucht es mehr Material.\n")
+        out.append("> ⚠️ **Sample too small for reliable conclusions.** At this audio length, "
+                   "a single misrecognised word shifts the WER by more than the "
+                   "gaps between the models. The points below describe this one "
+                   "run, not properties of the models. That would take more material.\n")
 
     per_combo: dict = {}          # (model, order) -> rows across episodes
     for (ep, model, order), row in data.items():
@@ -174,8 +174,8 @@ def observations(data: dict) -> list[str]:
         return _avg(per_combo.get((model, order), []), key)
 
     # --- ASR-first vs Diarize-first, per model -------------------------------
-    out.append("### ASR-first vs. Diarize-first je Modell\n")
-    out.append("| Modell | Ø WER ASR | Ø WER Diar | Δ WER | Ø RTF ASR | Ø RTF Diar | Ø Peak RAM ASR | Ø Peak RAM Diar |")
+    out.append("### ASR-first vs. diarize-first per model\n")
+    out.append("| Model | Avg WER ASR | Avg WER Diar | Δ WER | Avg RTF ASR | Avg RTF Diar | Avg peak RAM ASR | Avg peak RAM Diar |")
     out.append("|---|---:|---:|---:|---:|---:|---:|---:|")
     verdicts = []
     for model in MODELS:
@@ -192,20 +192,20 @@ def observations(data: dict) -> list[str]:
     for model, dwer, ra, rd, ma, md in verdicts:
         cost = ""
         if ra and rd:
-            cost = f" bei {'gleichem' if abs(rd - ra) < 0.05 else f'{rd / ra:.2f}x'} RTF"
+            cost = f" at {'the same' if abs(rd - ra) < 0.05 else f'{rd / ra:.2f}x'} RTF"
         ram_note = ""
         if ma and md and abs(md - ma) / ma > 0.10:
-            ram_note = f"; Peak RAM {ma:.0f} → {md:.0f} MB"
+            ram_note = f"; peak RAM {ma:.0f} → {md:.0f} MB"
         if dwer < -1.0:
-            out.append(f"- **{model}: Diarize-first lohnt sich** — WER {abs(dwer):.1f} Punkte besser{cost}{ram_note}.")
+            out.append(f"- **{model}: diarize-first pays off** — WER {abs(dwer):.1f} points better{cost}{ram_note}.")
         elif dwer > 1.0:
-            out.append(f"- **{model}: ASR-first vorziehen** — Diarize-first verschlechtert den WER um {dwer:.1f} Punkte{cost}{ram_note}.")
+            out.append(f"- **{model}: prefer ASR-first** — diarize-first worsens the WER by {dwer:.1f} points{cost}{ram_note}.")
         else:
-            out.append(f"- **{model}: kein klarer Modus-Vorteil** — WER-Differenz nur {dwer:+.1f} Punkte{cost}{ram_note}.")
+            out.append(f"- **{model}: no clear winner** — WER differs by only {dwer:+.1f} points{cost}{ram_note}.")
     out.append("")
 
     # --- overall winners -----------------------------------------------------
-    out.append("### Beste Gesamt-Metriken\n")
+    out.append("### Best overall metrics\n")
     labels = {"wer": "WER", "cer": "CER", "der": "DER", "wder": "WDER", "rtf": "RTF"}
     for key in ("wer", "cer", "der", "wder", "rtf"):
         ranked = [(combo, combo_avg(*combo, key)) for combo in per_combo]
@@ -220,35 +220,35 @@ def observations(data: dict) -> list[str]:
             f"{labels[k]} {num(v) if k == 'rtf' else f'{v * 100:.1f} %'}"
             for k, v in others.items() if v is not None
         )
-        out.append(f"- **Bester {labels[key]}**: {model} {mode_label} — Ø {shown} ({detail}).")
+        out.append(f"- **Best {labels[key]}**: {model} {mode_label} — avg {shown} ({detail}).")
     out.append("")
 
     # --- measurement caveats, tied to what was actually measured -------------
     windows = [r["window_pct"] for r in data.values() if r.get("window_pct") is not None]
     cores = next((r["cpu_count"] for r in data.values() if r.get("cpu_count")), None)
-    out.append("### Messgüte\n")
+    out.append("### Measurement quality\n")
     if windows:
-        out.append(f"- Ressourcen-Messfenster deckt {min(windows):.0f}–{max(windows):.0f} % der Runtime ab "
-                   f"(über {len(windows)} Läufe); nur Interpreter-Start und die Top-Level-Imports von "
-                   "`cli/transcribe.py` liegen ausserhalb.")
+        out.append(f"- The resource sampling window covers {min(windows):.0f}–{max(windows):.0f} % of the runtime "
+                   f"(across {len(windows)} runs); only interpreter start and the top-level imports of "
+                   "`cli/transcribe.py` fall outside it.")
     else:
-        out.append("- ⚠️ Keine Messfenster-Angaben gefunden — die Transkripte stammen aus einer Version "
-                   "vor dieser Instrumentierung, RAM/CPU sind zwischen Modellen nur eingeschränkt vergleichbar.")
+        out.append("- ⚠️ No sampling window found — the transcripts come from a version "
+                   "before this instrumentation, so RAM/CPU are only roughly comparable between models.")
     if cores:
         over = [r["file"] for r in data.values()
                 if r.get("peak_cpu") is not None and r["peak_cpu"] > cores * 100]
         if over:
-            out.append(f"- ⚠️ {len(over)} Lauf/Läufe melden Peak CPU über dem Ceiling von {cores * 100:.0f} % — "
-                       "Mess-Spike, Ø CPU ist der belastbare Wert.")
+            out.append(f"- ⚠️ {len(over)} run(s) report a peak CPU above the ceiling of {cores * 100:.0f} % — "
+                       "a sampling spike, average CPU is the reliable value.")
         else:
-            out.append(f"- Alle Peak-CPU-Werte liegen unter dem physikalischen Ceiling von {cores * 100:.0f} % "
-                       f"({cores:.0f} Kerne).")
+            out.append(f"- All peak CPU values are below the physical ceiling of {cores * 100:.0f} % "
+                       f"({cores:.0f} cores).")
     if platform.system() == "Darwin" and platform.machine() == "arm64":
-        out.append("- CPU % ist **Belegung, kein Durchsatz**: P- und E-Cores zählen gleich viel, "
-                   "die Werte sind daher nicht mit Läufen auf homogenen Kernen (Intel) vergleichbar.")
-        out.append("- RAM und VRAM stammen aus demselben Unified Memory und dürfen **nicht addiert** werden.")
-    out.append("- VRAM wird nur in-process gemessen. Nur parakeet läuft in-process; bei den Whisper-Familien "
-               "sitzt die ASR in einem Worker-Subprozess, dessen GPU-Speicher hier unsichtbar ist (`—`).")
+        out.append("- CPU % is **occupancy, not throughput**: P-cores and E-cores count the same, "
+                   "so the values cannot be compared with runs on uniform cores (Intel).")
+        out.append("- RAM and VRAM come from the same unified memory and must **not be added up**.")
+    out.append("- VRAM is only measured in-process. Only parakeet runs in-process; for the Whisper families "
+               "the ASR sits in a worker subprocess whose GPU memory is invisible here (`—`).")
     return out
 
 
@@ -262,23 +262,23 @@ def main() -> None:
     stems = args.audio or discover(args.after)
     data = collect(stems, args.after)
     if not data:
-        print("Keine passenden Transkripte gefunden — nichts zu bauen.", file=sys.stderr)
+        print("No matching transcripts found — nothing to build.", file=sys.stderr)
         sys.exit(1)
 
     expected = [(ep, m, o) for ep in stems for m in MODELS for o, _ in MODES]
     missing = [c for c in expected if c not in data]
 
     L: list[str] = []
-    L.append(f"# Benchmark: {len(MODELS)} Modelle, ASR-first gegen Diarize-first\n")
-    L.append(f"Stand: {date.today().isoformat()}  ")
+    L.append(f"# Benchmark: {len(MODELS)} models, ASR-first vs. diarize-first\n")
+    L.append(f"Date: {date.today().isoformat()}  ")
     L.append(f"Hardware: {_hardware()}  ")
-    L.append("Metriken als Prozentwerte, niedrigere Werte = besser. Fett = bester Wert der Spalte.  ")
+    L.append("Metrics in percent, lower is better. Bold = best value in the column.  ")
     L.append("Ground truth: `cli/groundtruth/`  ")
-    L.append(f"Modelle: {', '.join(MODELS)}  ")
-    L.append(f"Vollständigkeit: {len(data)}/{len(expected)} Kombinationen gemessen.  ")
-    L.append("Erzeugt von `cli/build_benchmark_table.py` aus `Transcriptions/`.\n")
+    L.append(f"Models: {', '.join(MODELS)}  ")
+    L.append(f"Completeness: {len(data)}/{len(expected)} combinations measured.  ")
+    L.append("Generated by `cli/build_benchmark_table.py` from `Transcriptions/`.\n")
     if missing:
-        L.append("> ⚠️ **Fehlende Läufe** (erscheinen als `—`):  ")
+        L.append("> ⚠️ **Missing runs** (shown as `—`):  ")
         for ep, m, o in missing:
             L.append(f"> `{ep} / {m} / {dict(MODES)[o]}`  ")
         L.append("")
@@ -294,7 +294,7 @@ def main() -> None:
         dur_txt = f"~{dur / 60:.0f} min" if dur and dur >= 60 else (f"~{dur:.0f} s" if dur else "?")
         L.append(f"## {ep_key} ({dur_txt})\n")
         best = {k: _best(present, k) for k in ("rtf", "wer", "cer", "der", "wder")}
-        L.append("| Modell | Modus | RTF | WER % | CER % | DER % | WDER % |")
+        L.append("| Model | Mode | RTF | WER % | CER % | DER % | WDER % |")
         L.append("|---|---|---:|---:|---:|---:|---:|")
         for model, lbl, r in rows:
             if not r:
@@ -310,13 +310,13 @@ def main() -> None:
     L.append("---\n")
 
     # --- resources -----------------------------------------------------------
-    L.append("## Ressourcenauslastung\n")
-    L.append("RAM/CPU umfassen Hauptprozess **und** alle Worker-Subprozesse (inkl. pyannote).  ")
-    L.append("CPU % ist über alle Kerne summiert; das Ceiling steht in der Spaltenüberschrift.  ")
-    L.append("VRAM `—` = nicht messbar (ASR läuft im Subprozess) oder ≤ 1 MB.\n")
+    L.append("## Resource usage\n")
+    L.append("RAM/CPU cover the main process **and** all worker subprocesses (including pyannote).  ")
+    L.append("CPU % is summed over all cores; the ceiling is in the column header.  ")
+    L.append("VRAM `—` = not measurable (ASR runs in a subprocess) or ≤ 1 MB.\n")
     cores = next((r["cpu_count"] for r in data.values() if r.get("cpu_count")), None)
     ceil_txt = f" (max {cores * 100:.0f} %)" if cores else ""
-    L.append(f"| Audio | Modell | Modus | RTF | Peak RAM | Ø RAM | Peak CPU{ceil_txt} | Ø CPU | Peak VRAM | Messfenster |")
+    L.append(f"| Audio | Model | Mode | RTF | Peak RAM | Avg RAM | Peak CPU{ceil_txt} | Avg CPU | Peak VRAM | Sampling window |")
     L.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|")
     for ep_key in stems:
         for model in MODELS:
@@ -333,15 +333,15 @@ def main() -> None:
     L.append("")
     L.append("---\n")
 
-    L.append("## Beobachtungen\n")
-    L.append("_Alle Aussagen unten sind aus den Zahlen dieser Tabellen berechnet._\n")
+    L.append("## Observations\n")
+    L.append("_Every statement below is computed from the numbers in these tables._\n")
     L.extend(observations(data))
 
     out_path = ROOT / args.out
     out_path.write_text("\n".join(L) + "\n", encoding="utf-8")
-    print(f"Geschrieben: {out_path}  ({len(data)}/{len(expected)} Kombinationen)")
+    print(f"Written: {out_path}  ({len(data)}/{len(expected)} combinations)")
     if missing:
-        print(f"Fehlend: {len(missing)} — siehe Warnung im Dokument.")
+        print(f"Missing: {len(missing)} — see the warning in the document.")
 
 
 if __name__ == "__main__":

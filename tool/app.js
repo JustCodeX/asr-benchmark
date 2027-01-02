@@ -45,7 +45,7 @@ function autosave() {
     }));
     const el = document.getElementById('autosaveStatus');
     if (el) {
-      const t = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       el.textContent = `✓ ${t}`;
       el.style.color = '#16a34a';
     }
@@ -69,11 +69,11 @@ function checkAndOfferRestore() {
     if (!raw) return;
     const saved = JSON.parse(raw);
     if (!saved?.bundles?.length) return;
-    const when = new Date(saved.savedAt).toLocaleString('de-DE');
+    const when = new Date(saved.savedAt).toLocaleString();
     const banner = document.getElementById('restoreBanner');
     if (!banner) return;
     document.getElementById('restoreInfo').textContent =
-      `Nicht exportierte Änderungen gefunden — ${when}, ${saved.bundles.length} Blöcke${saved.htmlFileName ? ` · "${saved.htmlFileName}"` : ''}.`;
+      `Found changes that were not exported — ${when}, ${saved.bundles.length} blocks${saved.htmlFileName ? ` · "${saved.htmlFileName}"` : ''}.`;
     banner.style.display = 'flex';
     document.getElementById('restoreYes').onclick = () => {
       state.bundles = saved.bundles;
@@ -81,7 +81,7 @@ function checkAndOfferRestore() {
       state.activeIndex = -1;
       banner.style.display = 'none';
       renderBundles();
-      setStatus(`Autosave wiederhergestellt — ${saved.bundles.length} Blöcke`);
+      setStatus(`Autosave restored — ${saved.bundles.length} blocks`);
     };
     document.getElementById('restoreNo').onclick = () => {
       banner.style.display = 'none';
@@ -112,7 +112,7 @@ function moveBundle(index, direction) {
   state.bundles.splice(targetIndex, 0, bundle);
   state.activeIndex = targetIndex;
   renderBundles();
-  setStatus(direction < 0 ? 'Block nach oben verschoben.' : 'Block nach unten verschoben.');
+  setStatus(direction < 0 ? 'Block moved up.' : 'Block moved down.');
 }
 
 function deleteBundle(index) {
@@ -121,7 +121,7 @@ function deleteBundle(index) {
     return;
   }
 
-  const confirmed = window.confirm(`Sprecherblock wirklich löschen?\n\n${bundle.metaText}\n${bundle.text}`);
+  const confirmed = window.confirm(`Really delete this speaker block?\n\n${bundle.metaText}\n${bundle.text}`);
   if (!confirmed) {
     return;
   }
@@ -129,7 +129,7 @@ function deleteBundle(index) {
   state.bundles.splice(index, 1);
   state.activeIndex = Math.max(-1, Math.min(index - 1, state.bundles.length - 1));
   renderBundles();
-  setStatus('Sprecherblock gelöscht.');
+  setStatus('Speaker block deleted.');
 }
 
 function setStatus(message) {
@@ -201,7 +201,7 @@ function validateTimeOverlap(bundleIndex, startTime, endTime) {
     if (overlapAmount > maxOverlap) {
       return {
         valid: false,
-        message: `Überschneidung mit Block ${i + 1} (${other.speaker}): ${overlapAmount.toFixed(3)}s > ${maxOverlap.toFixed(3)}s`
+        message: `Overlap with block ${i + 1} (${other.speaker}): ${overlapAmount.toFixed(3)}s > ${maxOverlap.toFixed(3)}s`
       };
     }
   }
@@ -211,7 +211,7 @@ function validateTimeOverlap(bundleIndex, startTime, endTime) {
 
 function setPinpointTime(bundleIndex, mode) {
   if (!Number.isFinite(audioPlayer.currentTime)) {
-    setStatus('Audio-Position ungültig.');
+    setStatus('Invalid audio position.');
     return;
   }
   
@@ -229,9 +229,9 @@ function setPinpointTime(bundleIndex, mode) {
     endTime = currentTime;
   }
   
-  // Validiere, dass Start < Ende
+  // Make sure start < end
   if (startTime >= endTime) {
-    setStatus(`Fehler: Startzeit (${startTime.toFixed(2)}s) muss vor Endzeit (${endTime.toFixed(2)}s) liegen.`);
+    setStatus(`Error: the start time (${startTime.toFixed(2)}s) must be before the end time (${endTime.toFixed(2)}s).`);
     return;
   }
   
@@ -244,7 +244,7 @@ function setPinpointTime(bundleIndex, mode) {
 
   state.pinpointMode = null;
   renderBundles();
-  setStatus(`${mode === 'start' ? 'Startzeit' : 'Endzeit'} gesetzt auf ${currentTime.toFixed(2)}s (Bundle ${bundleIndex + 1})${overlapNote}`);
+  setStatus(`${mode === 'start' ? 'Start time' : 'End time'} set to ${currentTime.toFixed(2)}s (Bundle ${bundleIndex + 1})${overlapNote}`);
 }
 
 function createTimestampControls(bundle, bundleIndex) {
@@ -268,12 +268,12 @@ function createTimestampControls(bundle, bundleIndex) {
   startInput.addEventListener('change', (e) => {
     const newStart = Number.parseFloat(e.target.value) || 0;
     if (newStart >= bundle.endTime) {
-      setStatus('Fehler: Startzeit muss vor Endzeit liegen.');
+      setStatus('Error: the start time must be before the end time.');
       e.target.value = bundle.startTime.toFixed(2);
       return;
     }
     const validation = validateTimeOverlap(bundleIndex, newStart, bundle.endTime);
-    if (!validation.valid) setStatus(`⚠ Überlappung: ${validation.message}`);
+    if (!validation.valid) setStatus(`⚠ Overlap: ${validation.message}`);
     bundle.startTime = newStart;
     bundle.metaText = buildMetaText(bundle.startTime, bundle.endTime, bundle.speaker);
     renderBundles();
@@ -283,7 +283,7 @@ function createTimestampControls(bundle, bundleIndex) {
   startPinBtn.type = 'button';
   startPinBtn.className = 'timestamp-button';
   startPinBtn.textContent = '🎯 Start';
-  startPinBtn.title = 'Aktuelle Audio-Position als Startzeit setzen';
+  startPinBtn.title = 'Use the current audio position as start time';
   startPinBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     setPinpointTime(bundleIndex, 'start');
@@ -302,7 +302,7 @@ function createTimestampControls(bundle, bundleIndex) {
   
   const endLabel = document.createElement('div');
   endLabel.className = 'timestamp-label';
-  endLabel.textContent = 'Ende';
+  endLabel.textContent = 'End';
   
   const endInput = document.createElement('input');
   endInput.type = 'number';
@@ -313,12 +313,12 @@ function createTimestampControls(bundle, bundleIndex) {
   endInput.addEventListener('change', (e) => {
     const newEnd = Number.parseFloat(e.target.value) || 0;
     if (newEnd <= bundle.startTime) {
-      setStatus('Fehler: Endzeit muss nach Startzeit liegen.');
+      setStatus('Error: the end time must be after the start time.');
       e.target.value = bundle.endTime.toFixed(2);
       return;
     }
     const validation = validateTimeOverlap(bundleIndex, bundle.startTime, newEnd);
-    if (!validation.valid) setStatus(`⚠ Überlappung: ${validation.message}`);
+    if (!validation.valid) setStatus(`⚠ Overlap: ${validation.message}`);
     bundle.endTime = newEnd;
     bundle.metaText = buildMetaText(bundle.startTime, bundle.endTime, bundle.speaker);
     renderBundles();
@@ -327,8 +327,8 @@ function createTimestampControls(bundle, bundleIndex) {
   const endPinBtn = document.createElement('button');
   endPinBtn.type = 'button';
   endPinBtn.className = 'timestamp-button';
-  endPinBtn.textContent = '🎯 Ende';
-  endPinBtn.title = 'Aktuelle Audio-Position als Endzeit setzen';
+  endPinBtn.textContent = '🎯 End';
+  endPinBtn.title = 'Use the current audio position as end time';
   endPinBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     setPinpointTime(bundleIndex, 'end');
@@ -380,11 +380,11 @@ function createEmotionControls(bundle, bundleIndex) {
   const evInput = document.createElement('input');
   evInput.type = 'text';
   evInput.className = 'emotion-evidence';
-  evInput.placeholder = '(lacht) (seufzt) VERSALIEN hm(bejahend) Pause (.)';
+  evInput.placeholder = '(laughs) (sighs) CAPITALS hm(affirming) pause (.)';
   evInput.value = bundle.evidence || '';
   evInput.addEventListener('input', (e) => { state.bundles[bundleIndex].evidence = e.target.value; scheduleAutosave(); });
 
-  row.append(group('Emotion', emoSel), group('Valenz', valSel), group('Arousal', aroSel), group('Evidence', evInput));
+  row.append(group('Emotion', emoSel), group('Valence', valSel), group('Arousal', aroSel), group('Evidence', evInput));
 
   if (bundle.emotionHint) {
     const hint = document.createElement('div');
@@ -480,12 +480,12 @@ function createNewBundleAfter(index) {
   const previousBundle = index >= 0 ? state.bundles[index] : null;
   const nextBundle = index >= 0 ? state.bundles[index + 1] : state.bundles[0];
 
-  const speakerInput = window.prompt('Sprechername für den neuen Block:', 'SPEAKER_02');
+  const speakerInput = window.prompt('Speaker name for the new block:', 'SPEAKER_02');
   if (!speakerInput) {
     return;
   }
 
-  const textInput = window.prompt('Text für den neuen Sprecherblock:', '');
+  const textInput = window.prompt('Text for the new speaker block:', '');
   if (textInput === null) {
     return;
   }
@@ -517,7 +517,7 @@ function createNewBundleAfter(index) {
   sortBundlesByStartTime();
   state.activeIndex = state.bundles.findIndex((bundle) => bundle.id === newBundle.id);
   renderBundles();
-  setStatus(`Neuer Sprecherblock hinzugefügt: ${speaker}`);
+  setStatus(`Speaker block added: ${speaker}`);
 }
 
 function getBundlesWithOverlap() {
@@ -537,7 +537,7 @@ function renderBundles() {
 
   if (state.bundles.length === 0) {
     transcriptList.classList.add('empty-state');
-    transcriptList.innerHTML = '<div class="empty-message">Lade ein Transkript (HTML mit <code>.bundle</code> oder <code>.txt</code>) — oder direkt eine Emotion-GT <code>.tsv</code> zum Bearbeiten.</div>';
+    transcriptList.innerHTML = '<div class="empty-message">Load a transcript (HTML with <code>.bundle</code> or <code>.txt</code>), or an emotion GT <code>.tsv</code> to edit it directly.</div>';
     bundleCount.textContent = '0';
     exportBtn.disabled = true;
     insertSpeakerBtn.disabled = true;
@@ -577,7 +577,7 @@ function renderBundles() {
     moveUpBtn.type = 'button';
     moveUpBtn.className = 'bundle-control';
     moveUpBtn.textContent = '↑';
-    moveUpBtn.title = 'Block nach oben verschieben';
+    moveUpBtn.title = 'Move block up';
     moveUpBtn.disabled = index === 0;
     moveUpBtn.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -588,7 +588,7 @@ function renderBundles() {
     moveDownBtn.type = 'button';
     moveDownBtn.className = 'bundle-control';
     moveDownBtn.textContent = '↓';
-    moveDownBtn.title = 'Block nach unten verschieben';
+    moveDownBtn.title = 'Move block down';
     moveDownBtn.disabled = index === state.bundles.length - 1;
     moveDownBtn.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -598,8 +598,8 @@ function renderBundles() {
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'bundle-control danger';
-    deleteBtn.textContent = 'Löschen';
-    deleteBtn.title = 'Block löschen';
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.title = 'Delete block';
     deleteBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       deleteBundle(index);
@@ -643,7 +643,7 @@ function renderBundles() {
   insertSpeakerBtn.disabled = false;
   document.getElementById('protocolBtn').disabled = false;
   document.getElementById('renameBtn').disabled = false;
-  setStatus('HTML geladen. Du kannst jetzt bearbeiten.');
+  setStatus('HTML loaded. You can edit it now.');
   scheduleAutosave();
 }
 
@@ -702,20 +702,20 @@ function highlightCurrentBundle() {
 function cleanUncertaintyMarkers(text) {
   if (!text) return text;
   
-  // Entferne <span class="uncertain">...</span> Tags, behalte aber den Inhalt
+  // Remove <span class="uncertain">...</span> tags but keep their content
   let cleaned = text.replace(/<span\s+class="uncertain">(.*?)<\/span>/gi, '$1');
   
-  // Entferne alle [???] Marker
+  // Remove all [???] markers
   cleaned = cleaned.replace(/\[\?\?\?\]\s*/g, '');
   
-  // Entferne Leerzeichen-Reste, die entstehen können
+  // Remove leftover spaces
   cleaned = cleaned.replace(/\s+/g, ' ').trim();
   
   return cleaned;
 }
 
 function exportHtml() {
-  const exportName = (state.htmlFileName || 'korrigiertes_transkript')
+  const exportName = (state.htmlFileName || 'corrected_transcript')
     .replace(/\.(html?|HTML?)$/, '');
 
   const doc = `<!doctype html>
@@ -723,7 +723,7 @@ function exportHtml() {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Korrigiertes Transkript</title>
+  <title>Corrected transcript</title>
   <style>
     body { font-family: system-ui, Arial, sans-serif; line-height: 1.6; padding: 2rem; background: #fafafa; color: #222; }
     .container { max-width: 900px; margin: 0 auto; }
@@ -783,10 +783,10 @@ ${state.bundles
   let emotionNote = '';
   if (orderedBundles.some((b) => (b.emotion || '').trim())) {
     const emoHeader =
-      `# Emotions-Ground-Truth — ${exportName}\n` +
-      `# Wird von der Pipeline bei --emotion geladen (als ${exportName}.emotion.tsv ablegen).\n` +
-      `# Spalten (Tab): start end speaker emotion[joy|sadness|anger|fear|disgust|surprise|neutral|uncertain]\n` +
-      `#                valence[neg|neu|pos] arousal[low|mid|high] evidence (parasprachlich: (lacht) (seufzt) VERSALIEN ...)\n` +
+      `# Emotion ground truth — ${exportName}\n` +
+      `# Loaded by the pipeline with --emotion (save it as ${exportName}.emotion.tsv).\n` +
+      `# Columns (tab): start end speaker emotion[joy|sadness|anger|fear|disgust|surprise|neutral|uncertain]\n` +
+      `#                valence[neg|neu|pos] arousal[low|mid|high] evidence (paralinguistic: (laughs) (sighs) CAPITALS ...)\n` +
       `start\tend\tspeaker\temotion\tvalence\tarousal\tevidence\n`;
     const emoLines = orderedBundles.map((bundle) => {
       const start = Number.isFinite(bundle.startTime) ? bundle.startTime : 0;
@@ -802,7 +802,7 @@ ${state.bundles
     emotionNote = `, ${exportName}.emotion.tsv`;
   }
 
-  setStatus(`Exportiert: ${exportName}.html, ${exportName}.rttm und ${exportName}.txt${emotionNote}`);
+  setStatus(`Exported: ${exportName}.html, ${exportName}.rttm and ${exportName}.txt${emotionNote}`);
 }
 
 
@@ -831,7 +831,7 @@ audioInput.addEventListener('change', () => {
   audioPlayer.src = state.audioUrl;
   durationText.textContent = '—';
   currentTimeDisplay.textContent = '0.00s';
-  setStatus(`Audio geladen: ${file.name}`);
+  setStatus(`Audio loaded: ${file.name}`);
 });
 
 htmlInput.addEventListener('change', async () => {
@@ -847,8 +847,8 @@ htmlInput.addEventListener('change', async () => {
   state.activeIndex = -1;
   renderBundles();
   const emoCount = state.bundles.filter((b) => b.emotion || b.emotionHint).length;
-  const emoNote = emoCount ? `, ${emoCount} Emotion-Vorschläge` : '';
-  setStatus(`${looksLikeTxt ? 'Text' : 'HTML'}-Transkript geladen: ${file.name} (${state.bundles.length} Blöcke${emoNote})`);
+  const emoNote = emoCount ? `, ${emoCount} emotion suggestions` : '';
+  setStatus(`${looksLikeTxt ? 'Text' : 'HTML'} transcript loaded: ${file.name} (${state.bundles.length} blocks${emoNote})`);
 });
 
 // Drag-and-drop for both file-field labels
@@ -902,7 +902,7 @@ function parseEmotionTsv(text) {
 
 function mergeEmotionIntoBundles(rows, hints) {
   if (!rows.length) {
-    setStatus('Keine verwertbaren Zeilen in der Emotion-GT gefunden.');
+    setStatus('No usable lines found in the emotion GT.');
     return;
   }
   if (!state.bundles.length) {
@@ -929,7 +929,7 @@ function mergeEmotionIntoBundles(rows, hints) {
     });
     state.activeIndex = -1;
     renderBundles();
-    setStatus(`Emotion-GT als ${state.bundles.length} Blöcke geladen (ohne Text — optional Transkript .txt/.html laden).`);
+    setStatus(`Emotion GT loaded as ${state.bundles.length} blocks (without text; you can also load a .txt/.html transcript).`);
     return;
   }
   const nearestBundle = (start) => {
@@ -956,7 +956,7 @@ function mergeEmotionIntoBundles(rows, hints) {
     if (i >= 0) state.bundles[i].emotionHint = h.text;
   });
   renderBundles();
-  setStatus(`Emotion-GT geladen: ${matched}/${rows.length} Turns zugeordnet (Rest per Zeit nicht gematcht).`);
+  setStatus(`Emotion GT loaded: ${matched}/${rows.length} turns matched (the rest did not match by time).`);
 }
 
 if (emotionInput) {
@@ -1022,11 +1022,26 @@ function applyRename() {
   });
   document.getElementById('rename-modal').style.display = 'none';
   renderBundles();
-  setStatus(`Sprecher umbenannt: ${Object.entries(mapping).map(([o,n]) => `${o} → ${n}`).join(', ')}`);
+  setStatus(`Speakers renamed: ${Object.entries(mapping).map(([o,n]) => `${o} → ${n}`).join(', ')}`);
 }
 
 // ── Protocol generation from DAS tool ───────────────────────────────────────
-const DAS_ROLES = ["Psychiater/in","Psychologe/in","Psychotherapeut/in","Sozialarbeiter/in","Sozialpädagoge/in","Fachkraft ASD","Mutter","Vater","Elternteil","Kind/Jugendliche:r","Vormund","Betreuer/in","Unbekannt"];
+// German value (goes into the German protocol prompt) -> English label
+const PROTOCOL_ROLES = {
+  "Psychiater/in": "Psychiatrist",
+  "Psychologe/in": "Psychologist",
+  "Psychotherapeut/in": "Psychotherapist",
+  "Sozialarbeiter/in": "Social worker",
+  "Sozialpädagoge/in": "Social pedagogue",
+  "Fachkraft ASD": "Youth welfare officer",
+  "Mutter": "Mother",
+  "Vater": "Father",
+  "Elternteil": "Parent",
+  "Kind/Jugendliche:r": "Child/adolescent",
+  "Vormund": "Legal guardian",
+  "Betreuer/in": "Caregiver",
+  "Unbekannt": "Unknown",
+};
 const API_BASE  = window.location.port === "5092" || window.location.pathname.startsWith("/editor") ? "" : "http://localhost:5092";
 
 function openDasProtocolModal() {
@@ -1036,7 +1051,7 @@ function openDasProtocolModal() {
   speakers.forEach(sp => {
     const row = document.createElement('div');
     row.style.cssText = 'display:grid;grid-template-columns:120px 1fr;align-items:center;gap:.5rem;font-size:.82rem;font-weight:600';
-    row.innerHTML = `<span>${sp}</span><select id="dpr-${sp}" style="padding:.35rem;border:1px solid #cbd5e1;border-radius:6px">${DAS_ROLES.map(r=>`<option>${r}</option>`).join('')}</select>`;
+    row.innerHTML = `<span>${sp}</span><select id="dpr-${sp}" style="padding:.35rem;border:1px solid #cbd5e1;border-radius:6px">${Object.entries(PROTOCOL_ROLES).map(([value, label])=>`<option value="${value}">${label}</option>`).join('')}</select>`;
     rolesEl.appendChild(row);
   });
   const now = new Date();
@@ -1049,7 +1064,7 @@ function openDasProtocolModal() {
 function addDpNameRow() {
   const row = document.createElement('div');
   row.style.cssText = 'display:grid;grid-template-columns:1fr auto 1fr auto;gap:.4rem;align-items:center;font-size:.82rem';
-  row.innerHTML = `<input class="dp-name" placeholder="Name" style="padding:.35rem;border:1px solid #cbd5e1;border-radius:6px"><span style="color:#94a3b8">→</span><input class="dp-role" placeholder="Rolle" style="padding:.35rem;border:1px solid #cbd5e1;border-radius:6px"><button type="button" onclick="this.parentElement.remove()" style="padding:.2rem .5rem;border-radius:6px;color:#b91c1c;border-color:rgba(185,28,28,.2)">✕</button>`;
+  row.innerHTML = `<input class="dp-name" placeholder="Name" style="padding:.35rem;border:1px solid #cbd5e1;border-radius:6px"><span style="color:#94a3b8">→</span><input class="dp-role" placeholder="Role" style="padding:.35rem;border:1px solid #cbd5e1;border-radius:6px"><button type="button" onclick="this.parentElement.remove()" style="padding:.2rem .5rem;border-radius:6px;color:#b91c1c;border-color:rgba(185,28,28,.2)">✕</button>`;
   document.getElementById('dp-names').appendChild(row);
 }
 
@@ -1075,7 +1090,7 @@ async function submitDasProtocol() {
     context: document.getElementById('dp-context').value,
   };
   const btn = document.getElementById('dp-submit');
-  btn.disabled = true; btn.textContent = 'Generiere…';
+  btn.disabled = true; btn.textContent = 'Generating…';
   document.getElementById('dp-result').style.display = 'none';
   try {
     const resp = await fetch(`${API_BASE}/protocol`, {
@@ -1088,10 +1103,10 @@ async function submitDasProtocol() {
     document.getElementById('dp-text').textContent = data.protocol;
     document.getElementById('dp-result').style.display = 'block';
   } catch(e) {
-    document.getElementById('dp-text').textContent = 'Fehler: ' + e.message;
+    document.getElementById('dp-text').textContent = 'Error: ' + e.message;
     document.getElementById('dp-result').style.display = 'block';
   } finally {
-    btn.disabled = false; btn.textContent = 'Generieren';
+    btn.disabled = false; btn.textContent = 'Generate';
   }
 }
 
@@ -1099,7 +1114,7 @@ function downloadDpProtocol() {
   const text = document.getElementById('dp-text').textContent;
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(new Blob([text], {type:'text/plain;charset=utf-8'})),
-    download: `protokoll_${new Date().toISOString().slice(0,10)}.txt`,
+    download: `protocol_${new Date().toISOString().slice(0,10)}.txt`,
   });
   a.click(); URL.revokeObjectURL(a.href);
 }
@@ -1133,7 +1148,7 @@ clearBtn.addEventListener('click', () => {
   durationText.textContent = '—';
   clearAutosave();
   renderBundles();
-  setStatus('Zurückgesetzt');
+  setStatus('Reset');
 });
 
 checkAndOfferRestore();
@@ -1144,10 +1159,10 @@ renderBundles();
   const jobId = new URLSearchParams(window.location.search).get('job');
   if (!jobId) return;
 
-  // Inject "← Neue Aufnahme" link into the topbar
+  // Inject "← New recording" link into the topbar
   const backLink = document.createElement('a');
   backLink.href = '/';
-  backLink.textContent = '← Neue Aufnahme';
+  backLink.textContent = '← New recording';
   backLink.style.cssText = 'font-size:0.85rem;color:#3a86ff;text-decoration:none;font-weight:600;';
   backLink.onmouseenter = () => backLink.style.textDecoration = 'underline';
   backLink.onmouseleave = () => backLink.style.textDecoration = 'none';
@@ -1160,7 +1175,7 @@ renderBundles();
   topbar.appendChild(backLink);
 
   try {
-    setStatus('Lade Transkript vom Server…');
+    setStatus('Loading the transcript from the server…');
 
     const [transcriptResp, audioResp, progressResp] = await Promise.all([
       fetch(`/job/${jobId}/transcript`),
@@ -1169,7 +1184,7 @@ renderBundles();
     ]);
 
     if (!transcriptResp.ok || !audioResp.ok) {
-      setStatus('Fehler: Transkript oder Audio nicht gefunden.');
+      setStatus('Error: transcript or audio not found.');
       return;
     }
 
@@ -1204,9 +1219,9 @@ renderBundles();
 
     renderBundles();
     const emoCount = state.bundles.filter((b) => b.emotion || b.emotionHint).length;
-    const emoNote = emoCount ? `, ${emoCount} Emotion-Vorschläge zum Korrigieren` : '';
-    setStatus(`Geladen (Job ${jobId}) — ${state.bundles.length} Sprecherblöcke${emoNote}`);
+    const emoNote = emoCount ? `, ${emoCount} emotion suggestions to correct` : '';
+    setStatus(`Loaded (job ${jobId}) — ${state.bundles.length} speaker blocks${emoNote}`);
   } catch (e) {
-    setStatus('Auto-Load fehlgeschlagen: ' + e.message);
+    setStatus('Auto-load failed: ' + e.message);
   }
 })();

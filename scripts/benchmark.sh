@@ -95,10 +95,10 @@ idx=0; ran=0; skipped=0; failed=0
 declare -a FAILURES=()
 
 echo "=== Benchmark $STAMP ===" | tee "$RUN_LOG"
-echo "Modelle:  ${#MODELS[@]}  Audios: ${#EPISODES[@]}  Kombinationen: $total" | tee -a "$RUN_LOG"
+echo "Models:   ${#MODELS[@]}  Audio files: ${#EPISODES[@]}  Combinations: $total" | tee -a "$RUN_LOG"
 echo "Log:      $RUN_LOG" | tee -a "$RUN_LOG"
-echo "Cutoff:   $SINCE (aeltere Transkripte zaehlen nicht als erledigt)" | tee -a "$RUN_LOG"
-[[ $DRY   -eq 1 ]] && echo "MODUS:    DRY-RUN" | tee -a "$RUN_LOG"
+echo "Cutoff:   $SINCE (older transcripts do not count as done)" | tee -a "$RUN_LOG"
+[[ $DRY   -eq 1 ]] && echo "MODE:     DRY-RUN" | tee -a "$RUN_LOG"
 echo | tee -a "$RUN_LOG"
 
 t_all=$(date +%s)
@@ -106,10 +106,10 @@ for entry in "${MODELS[@]}"; do
   model="${entry%%:*}"; env_name="${entry##*:}"
   py="$CONDA_BASE/envs/$env_name/bin/python"
   if [[ ! -x "$py" ]]; then
-    echo "!! Env '$env_name' fehlt ($py) — Modell $model wird uebersprungen" | tee -a "$RUN_LOG"
+    echo "!! Env '$env_name' missing ($py) — skipping model $model" | tee -a "$RUN_LOG"
     for _ in $(seq 1 $(( ${#EPISODES[@]} * 2 ))); do idx=$((idx+1)); done
     failed=$((failed + ${#EPISODES[@]} * 2))
-    FAILURES+=("$model (env $env_name fehlt)")
+    FAILURES+=("$model (env $env_name missing)")
     continue
   fi
 
@@ -121,7 +121,7 @@ for entry in "${MODELS[@]}"; do
       label="[$idx/$total] $model / $mode / $stem"
 
       if [[ $FORCE -eq 0 ]] && already_done "$stem" "$model" "$mode"; then
-        echo "SKIP  $label (Transkript vorhanden)" | tee -a "$RUN_LOG"
+        echo "SKIP  $label (transcript exists)" | tee -a "$RUN_LOG"
         skipped=$((skipped+1)); continue
       fi
       if [[ $DRY -eq 1 ]]; then
@@ -150,14 +150,14 @@ for entry in "${MODELS[@]}"; do
 done
 
 echo | tee -a "$RUN_LOG"
-echo "=== Fertig in $(( ($(date +%s) - t_all) / 60 )) min ===" | tee -a "$RUN_LOG"
-echo "gelaufen: $ran   uebersprungen: $skipped   fehlgeschlagen: $failed" | tee -a "$RUN_LOG"
+echo "=== Finished in $(( ($(date +%s) - t_all) / 60 )) min ===" | tee -a "$RUN_LOG"
+echo "ran: $ran   skipped: $skipped   failed: $failed" | tee -a "$RUN_LOG"
 for f in "${FAILURES[@]:-}"; do [[ -n "$f" ]] && echo "  FAIL: $f" | tee -a "$RUN_LOG"; done
 
 if [[ $DRY -eq 1 ]]; then exit 0; fi
 
 echo | tee -a "$RUN_LOG"
-echo "Baue Benchmark-Tabelle..." | tee -a "$RUN_LOG"
+echo "Building the benchmark table..." | tee -a "$RUN_LOG"
 stems=()
 for a in "${EPISODES[@]}"; do s="$(basename "$a")"; stems+=("${s%.*}"); done
 python3 cli/build_benchmark_table.py --out "Benchmark_$STAMP.md" --after "$SINCE" \

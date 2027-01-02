@@ -68,8 +68,8 @@ def _parse_rttm_file(rttm_path: Path) -> dict[str, Any]:
         duration = float(m.group("duration"))
         turns.append({"start": start, "end": start + duration, "speaker": m.group("speaker").strip(), "text": ""})
     if skipped and not turns:
-        print(f"WARNUNG: {rttm_path.name}: {skipped} SPEAKER-Zeilen nicht lesbar, "
-              f"Referenz ist leer -- DER/WDER waeren bedeutungslos.", file=sys.stderr)
+        print(f"WARNING: {rttm_path.name}: {skipped} SPEAKER lines not readable, "
+              f"the reference is empty -- DER/WDER would be meaningless.", file=sys.stderr)
     return {"turns": turns, "path": str(rttm_path)}
 
 

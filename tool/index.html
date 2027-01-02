@@ -1,47 +1,47 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Transkript-Korrektur</title>
+  <title>Transcript editor</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar__inner">
       <div>
-        <p class="eyebrow">Transkript-Editor</p>
-        <h1>Audio und HTML-Transkript laden, korrigieren, exportieren</h1>
+        <p class="eyebrow">Transcript editor</p>
+        <h1>Load audio and transcript, correct, export</h1>
       </div>
 
       <div class="upload-grid">
         <label class="file-field">
-          <span>Audio-Datei</span>
+          <span>Audio file</span>
           <input id="audioInput" type="file" accept="audio/mp3,audio/mpeg,audio/wav,audio/x-wav,audio/*">
         </label>
 
         <label class="file-field">
-          <span>Transkript (HTML / .txt)</span>
+          <span>Transcript (HTML / .txt)</span>
           <input id="htmlInput" type="file" accept=".html,.htm,text/html,.txt,text/plain">
         </label>
 
         <label class="file-field">
-          <span>Emotion-GT (.tsv, optional)</span>
+          <span>Emotion GT (.tsv, optional)</span>
           <input id="emotionInput" type="file" accept=".tsv,text/tab-separated-values,text/plain">
         </label>
       </div>
 
       <div class="actions">
-        <button id="exportBtn" class="primary" type="button" disabled>Export: HTML + RTTM + Text (+ Emotion-GT)</button>
-        <button id="insertSpeakerBtn" type="button" disabled>Neuen Sprecher einfügen</button>
-        <button id="renameBtn" type="button" disabled onclick="openRenameModal()">Sprecher umbenennen</button>
-        <button id="protocolBtn" type="button" disabled onclick="openDasProtocolModal()" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff">Protokoll erstellen</button>
-        <button id="clearBtn" type="button">Zurücksetzen</button>
+        <button id="exportBtn" class="primary" type="button" disabled>Export: HTML + RTTM + text (+ emotion GT)</button>
+        <button id="insertSpeakerBtn" type="button" disabled>Insert speaker</button>
+        <button id="renameBtn" type="button" disabled onclick="openRenameModal()">Rename speakers</button>
+        <button id="protocolBtn" type="button" disabled onclick="openDasProtocolModal()" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff">Create protocol</button>
+        <button id="clearBtn" type="button">Reset</button>
       </div>
 
       <audio id="audioPlayer" controls preload="metadata"></audio>
-      <div class="current-time-display">Aktuelle Position: <span id="currentTimeDisplay">0.00s</span></div>
-      <div class="seek-controls" aria-label="Audio vor- und zurückspulen">
+      <div class="current-time-display">Current position: <span id="currentTimeDisplay">0.00s</span></div>
+      <div class="seek-controls" aria-label="Skip audio forwards and backwards">
         <button id="rewind15Btn" type="button">- 15 s</button>
         <button id="rewindBtn" type="button">- 5 s</button>
         <button id="rewind1Btn" type="button">- 1 s</button>
@@ -49,39 +49,39 @@
         <button id="forwardBtn" type="button">+ 5 s</button>
         <button id="forward15Btn" type="button">+ 15 s</button>
       </div>
-      <div class="speed-controls" aria-label="Wiedergabegeschwindigkeit">
-        <span class="speed-label">Tempo:</span>
+      <div class="speed-controls" aria-label="Playback speed">
+        <span class="speed-label">Speed:</span>
         <button class="speed-btn active" data-speed="1"   type="button">×1.0</button>
         <button class="speed-btn"        data-speed="1.1" type="button">×1.1</button>
         <button class="speed-btn"        data-speed="1.2" type="button">×1.2</button>
         <button class="speed-btn"        data-speed="1.3" type="button">×1.3</button>
         <button class="speed-btn"        data-speed="1.5" type="button">×1.5</button>
       </div>
-      <p class="hint">Tipp: Audio und das zugehörige Transkript (HTML aus Web-UI oder <strong>cli/batch_transcribe.py</strong>) hochladen.</p>
+      <p class="hint">Tip: load the audio and its transcript (HTML from the web UI or <strong>cli/batch_transcribe.py</strong>).</p>
     </div>
   </header>
 
   <div id="restoreBanner" style="display:none;align-items:center;gap:10px;background:#fef9c3;border:1px solid #eab308;padding:10px 16px;border-radius:10px;margin:12px 16px 0;flex-wrap:wrap;font-size:0.85rem">
     <span style="flex:1;min-width:200px" id="restoreInfo"></span>
-    <button id="restoreYes" type="button" style="padding:4px 14px;border-radius:7px;background:#16a34a;color:#fff;border-color:transparent;font-size:0.82rem">Wiederherstellen</button>
-    <button id="restoreNo"  type="button" style="padding:4px 14px;border-radius:7px;font-size:0.82rem">Verwerfen</button>
+    <button id="restoreYes" type="button" style="padding:4px 14px;border-radius:7px;background:#16a34a;color:#fff;border-color:transparent;font-size:0.82rem">Restore</button>
+    <button id="restoreNo"  type="button" style="padding:4px 14px;border-radius:7px;font-size:0.82rem">Discard</button>
   </div>
 
   <main class="app-shell">
     <section class="status-card">
-      <div><strong>Status:</strong> <span id="statusText">Warte auf Dateien</span></div>
+      <div><strong>Status:</strong> <span id="statusText">Waiting for files</span></div>
       <div><strong>Bundles:</strong> <span id="bundleCount">0</span></div>
-      <div><strong>Gesamtdauer:</strong> <span id="durationText">—</span></div>
+      <div><strong>Total length:</strong> <span id="durationText">—</span></div>
       <div style="font-size:0.78rem;color:#6b7280">Autosave: <span id="autosaveStatus">—</span></div>
     </section>
 
     <section class="transcript-panel">
       <div class="panel-header">
-        <h2>Transkript</h2>
-        <p>Klicke auf einen Block, um zur Startzeit zu springen. Bearbeite den Text direkt im Browser.</p>
+        <h2>Transcript</h2>
+        <p>Click a block to jump to its start time. Edit the text directly in the browser.</p>
       </div>
       <div id="transcriptList" class="transcript-list empty-state">
-        <div class="empty-message">Lade zuerst eine HTML-Datei mit <code>.bundle</code>-Struktur.</div>
+        <div class="empty-message">Load an HTML file with <code>.bundle</code> structure first.</div>
       </div>
     </section>
   </main>
@@ -89,12 +89,12 @@
   <!-- Rename speakers modal -->
   <div id="rename-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;overflow-y:auto;padding:2rem 1rem">
     <div style="background:#fff;max-width:420px;margin:0 auto;border-radius:16px;padding:2rem;box-shadow:0 24px 64px rgba(0,0,0,0.15)">
-      <h2 style="margin:0 0 0.25rem;font-size:1.05rem">Sprecher umbenennen</h2>
-      <p style="margin:0 0 1.25rem;font-size:0.82rem;color:#64748b">Neuer Name gilt für alle Blöcke des jeweiligen Sprechers. Feld leer lassen = keine Änderung.</p>
+      <h2 style="margin:0 0 0.25rem;font-size:1.05rem">Rename speakers</h2>
+      <p style="margin:0 0 1.25rem;font-size:0.82rem;color:#64748b">The new name applies to all blocks of that speaker. Leave a field empty to keep the name.</p>
       <div id="rename-rows" style="display:grid;gap:0.6rem;margin-bottom:1.5rem"></div>
       <div style="display:flex;gap:0.75rem;justify-content:flex-end">
-        <button type="button" onclick="document.getElementById('rename-modal').style.display='none'" style="padding:0.5rem 1rem;border-radius:8px">Abbrechen</button>
-        <button type="button" onclick="applyRename()" style="padding:0.5rem 1rem;border-radius:8px;background:var(--accent);color:#fff;border-color:transparent">Umbenennen</button>
+        <button type="button" onclick="document.getElementById('rename-modal').style.display='none'" style="padding:0.5rem 1rem;border-radius:8px">Cancel</button>
+        <button type="button" onclick="applyRename()" style="padding:0.5rem 1rem;border-radius:8px;background:var(--accent);color:#fff;border-color:transparent">Rename</button>
       </div>
     </div>
   </div>
@@ -102,40 +102,40 @@
   <!-- Protocol modal -->
   <div id="das-protocol-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:200;overflow-y:auto;padding:2rem 1rem">
     <div style="background:#fff;max-width:640px;margin:0 auto;border-radius:16px;padding:2rem;box-shadow:0 24px 64px rgba(0,0,0,0.18)">
-      <h2 style="margin:0 0 1.5rem;font-size:1.15rem">Klinisches Protokoll erstellen</h2>
+      <h2 style="margin:0 0 1.5rem;font-size:1.15rem">Create a clinical protocol (in German)</h2>
       <fieldset style="border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1rem">
-        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Metadaten</legend>
+        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Metadata</legend>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem 1rem">
-          <label style="font-size:0.82rem;font-weight:600">Datum<br><input id="dp-date" type="date" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
-          <label style="font-size:0.82rem;font-weight:600">Uhrzeit<br><input id="dp-time" type="time" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
-          <label style="font-size:0.82rem;font-weight:600">Ort<br><input id="dp-location" placeholder="z. B. Ambulanz" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
-          <label style="font-size:0.82rem;font-weight:600">Gesprächsanlass
+          <label style="font-size:0.82rem;font-weight:600">Date<br><input id="dp-date" type="date" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
+          <label style="font-size:0.82rem;font-weight:600">Time<br><input id="dp-time" type="time" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
+          <label style="font-size:0.82rem;font-weight:600">Place<br><input id="dp-location" placeholder="e.g. outpatient clinic" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px"></label>
+          <label style="font-size:0.82rem;font-weight:600">Type of meeting
             <select id="dp-context" style="width:100%;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;margin-top:2px">
-              <option>Hilfeplangespräch</option><option>Krisenintervention</option>
-              <option>Routinegespräch</option><option>Erstgespräch</option>
-              <option>Abschlussgespräch</option><option>Fallkonferenz</option>
+              <option value="Hilfeplangespräch">Care plan meeting</option><option value="Krisenintervention">Crisis intervention</option>
+              <option value="Routinegespräch">Routine meeting</option><option value="Erstgespräch">First meeting</option>
+              <option value="Abschlussgespräch">Final meeting</option><option value="Fallkonferenz">Case conference</option>
             </select>
           </label>
         </div>
       </fieldset>
       <fieldset style="border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1rem">
-        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Sprecher-Rollen</legend>
+        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Speaker roles</legend>
         <div id="dp-roles" style="display:grid;gap:0.5rem"></div>
       </fieldset>
       <fieldset style="border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1.5rem">
-        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Anonymisierung</legend>
+        <legend style="font-weight:600;font-size:0.85rem;padding:0 0.4rem">Anonymisation</legend>
         <div id="dp-names" style="display:grid;gap:0.4rem;margin-bottom:0.5rem"></div>
         <button type="button" onclick="addDpNameRow()" style="font-size:0.8rem;padding:0.3rem 0.7rem;border-radius:6px">+ Name</button>
       </fieldset>
       <div style="display:flex;gap:0.75rem;justify-content:flex-end">
-        <button type="button" onclick="document.getElementById('das-protocol-modal').style.display='none'" style="padding:0.55rem 1.1rem;border-radius:8px">Abbrechen</button>
-        <button type="button" id="dp-submit" onclick="submitDasProtocol()" style="padding:0.55rem 1.1rem;border-radius:8px;background:#7c3aed;color:#fff;border-color:transparent">Generieren</button>
+        <button type="button" onclick="document.getElementById('das-protocol-modal').style.display='none'" style="padding:0.55rem 1.1rem;border-radius:8px">Cancel</button>
+        <button type="button" id="dp-submit" onclick="submitDasProtocol()" style="padding:0.55rem 1.1rem;border-radius:8px;background:#7c3aed;color:#fff;border-color:transparent">Generate</button>
       </div>
       <div id="dp-result" style="display:none;margin-top:1.5rem">
         <hr style="border:none;border-top:1px solid #e2e8f0;margin-bottom:1rem">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
-          <strong style="font-size:0.9rem">Protokoll</strong>
-          <button type="button" onclick="downloadDpProtocol()" style="font-size:0.8rem;padding:0.3rem 0.7rem;border-radius:6px">TXT herunterladen</button>
+          <strong style="font-size:0.9rem">Protocol</strong>
+          <button type="button" onclick="downloadDpProtocol()" style="font-size:0.8rem;padding:0.3rem 0.7rem;border-radius:6px">Download TXT</button>
         </div>
         <pre id="dp-text" style="white-space:pre-wrap;font-family:inherit;font-size:0.82rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;max-height:50vh;overflow-y:auto;line-height:1.6"></pre>
       </div>

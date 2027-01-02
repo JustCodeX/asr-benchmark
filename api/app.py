@@ -711,7 +711,7 @@ def job_protocol(job_id):
                 "api_key":  llm_api_key,
                 "base_url": llm_base_url,
                 "model":    llm_model,
-                "metadata": {"tags": ["Transkriptionsprotokoll"]},
+                "metadata": {"tags": ["transcription-protocol"]},
             },
         )
         return jsonify({"protocol": protocol})

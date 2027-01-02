@@ -29,8 +29,8 @@ from save_transcript import _bundle_segments, _emotion_tag
 FORMATS = ("txt", "md", "html", "pdf")
 
 _MODE_LABEL = {
-    True:  "Diarize-first (ein Clip pro Sprecher-Turn)",
-    False: "ASR-first (Volltranskription, danach Sprecher-Zuordnung)",
+    True:  "Diarize-first (one clip per speaker turn)",
+    False: "ASR-first (full transcription, then speaker assignment)",
 }
 
 
@@ -60,25 +60,25 @@ def meta_rows(result: dict) -> list[tuple[str, str]]:
     speakers = _speakers(result)
     model, model_id = str(result.get("model", "?")), str(result.get("model_id", ""))
     rows = [
-        ("Audiodatei", Path(str(result.get("audio_file", "?"))).name),
-        ("Länge",      f"{hms(duration)} ({duration:.0f} s)"),
-        ("Sprecher",   f"{len(speakers)} erkannt: {', '.join(speakers)}" if speakers else "keine"),
-        ("Modell",     f"{model} ({model_id})" if model_id else model),
-        ("Modus",      _MODE_LABEL[diarize_first] + " · pyannote-Diarisierung"),
-        ("Sprache",    str(result.get("language", "de"))),
-        ("Erstellt",   str(result.get("created_at", datetime.now().strftime("%d.%m.%Y %H:%M")))),
+        ("Audio file", Path(str(result.get("audio_file", "?"))).name),
+        ("Length",     f"{hms(duration)} ({duration:.0f} s)"),
+        ("Speakers",   f"{len(speakers)} detected: {', '.join(speakers)}" if speakers else "none"),
+        ("Model",      f"{model} ({model_id})" if model_id else model),
+        ("Mode",       _MODE_LABEL[diarize_first] + " · pyannote diarization"),
+        ("Language",   str(result.get("language", "de"))),
+        ("Created",    str(result.get("created_at", datetime.now().strftime("%Y-%m-%d %H:%M")))),
     ]
     if runtime:
-        rows.append(("Laufzeit", f"{hms(runtime)} (RTF {rtf:.2f})"))
+        rows.append(("Runtime", f"{hms(runtime)} (RTF {rtf:.2f})"))
     if result.get("emotion_backend"):
-        rows.append(("Emotionslayer", str(result["emotion_backend"])))
+        rows.append(("Emotion layer", str(result["emotion_backend"])))
     return rows
 
 
 def build_txt(result: dict) -> str:
     """Plain-text transcript — paste-ready for Word/Pages."""
-    title = Path(str(result.get("audio_file", "Transkript"))).stem
-    lines = [f"TRANSKRIPT — {title}", "=" * 60, ""]
+    title = Path(str(result.get("audio_file", "Transcript"))).stem
+    lines = [f"TRANSCRIPT — {title}", "=" * 60, ""]
     lines += [f"{k+':':<14}{v}" for k, v in meta_rows(result)]
     lines += ["", "-" * 60, ""]
 
@@ -94,8 +94,8 @@ def build_txt(result: dict) -> str:
 
 def build_md(result: dict) -> str:
     """Same content as the TXT, in Markdown."""
-    title = Path(str(result.get("audio_file", "Transkript"))).stem
-    lines = [f"# Transkript — {title}", "", "| | |", "|---|---|"]
+    title = Path(str(result.get("audio_file", "Transcript"))).stem
+    lines = [f"# Transcript — {title}", "", "| | |", "|---|---|"]
     lines += [f"| **{k}** | {v} |" for k, v in meta_rows(result)]
     lines += ["", "---", ""]
 
@@ -224,8 +224,8 @@ def export(result: dict, outdir: Path, stem: str, formats=FORMATS) -> dict:
             result,
             title=stem,
             meta_rows=meta_rows(result),
-            footnote="Automatisch erzeugtes Transkript (ASR + Diarisierung) — "
-                     "rot markierte Wörter sind Stellen niedriger Modellsicherheit.",
+            footnote="Automatically generated transcript (ASR + diarization) — "
+                     "words marked in red are places where the model was unsure.",
         )
         if html_to_pdf(print_html, path):
             written["pdf"] = path
@@ -233,7 +233,7 @@ def export(result: dict, outdir: Path, stem: str, formats=FORMATS) -> dict:
             fallback = outdir / f"{stem}.print.html"
             fallback.write_text(print_html, encoding="utf-8")
             written["pdf-fallback"] = fallback
-            print(f"  ! PDF nicht erzeugt (kein Chrome/Chromium gefunden oder Druck fehlgeschlagen) "
-                  f"— Druckvorlage abgelegt: {fallback.name}")
+            print(f"  ! PDF not created (no Chrome/Chromium found, or printing failed) "
+                  f"— saved a printable version: {fallback.name}")
 
     return written
